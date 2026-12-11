@@ -2,6 +2,7 @@ package ru.linew.spotify.organiser.review
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,19 +62,14 @@ import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.apply
 import ru.linew.spotify.organiser.strings.cancel
 import ru.linew.spotify.organiser.strings.choose_actions
-import ru.linew.spotify.organiser.strings.import_progress
 import ru.linew.spotify.organiser.strings.liked
-import ru.linew.spotify.organiser.strings.multi_apply
-import ru.linew.spotify.organiser.strings.multi_button
 import ru.linew.spotify.organiser.strings.no_tracks
 import ru.linew.spotify.organiser.strings.refresh
 import ru.linew.spotify.organiser.strings.retry
-import ru.linew.spotify.organiser.strings.shuffling
 import ru.linew.spotify.organiser.strings.text
 import ru.linew.spotify.organiser.strings.undo
 import ru.linew.spotify.organiser.strings.write_error
 import ru.linew.spotify.organiser.ui.icons.ShuffleLoadingCards
-import ru.linew.spotify.organiser.ui.icons.gestureSymbol
 
 @Composable
 fun ReviewScreen(
@@ -126,29 +121,27 @@ private fun ActiveDeck(
 ) {
     val track = requireNotNull(shown.track)
     val haptics = LocalHapticFeedback.current
-    val motion = animation.active
+    val canInteract = !animation.active && state.acceptsSwipes
     var drag by remember(track) { mutableStateOf(Offset.Zero) }
     var pressed by remember(track) { mutableStateOf(false) }
     val latest by rememberUpdatedState(state)
     val applyAction by
         rememberUpdatedState<(ReviewIntent, Offset) -> Boolean> { intent, delta ->
-            if (animation.active || latest.undoing || latest.writeFailed) {
+            if (animation.active || !latest.acceptsSwipes) {
                 false
             } else {
                 animation.apply(latest, intent, delta, drag, haptics).also { send(intent) }
             }
         }
     val hold by rememberUpdatedState {
-        val enabled =
-            !motion && !latest.undoing && !latest.writeFailed &&
-                latest.settings.bindings.values.any {
-                    it.enabled && latest.settings.available(it.action)
-                }
-        if (enabled) {
+        if (!animation.active && latest.canHoldCard()) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            send(HoldCard)
+            val selecting = latest.draft == null
+            send(if (selecting) HoldCard else CancelSelection)
+            selecting
+        } else {
+            false
         }
-        enabled
     }
     ReviewDeckLayout(
         heading = { ReviewHeading(state) },
@@ -174,27 +167,37 @@ private fun ActiveDeck(
                     )
             ) {
                 ReviewCardLayers(shown, animation, pressed, compact) { drag }
+                DraftApplyButton(shown, canInteract) { applyAction(ApplySelection, Offset(0f, -1f)) }
             }
         },
-        controls = { textAlign, available ->
-            ReviewControls(
-                shown,
-                motion || state.undoing || state.writeFailed,
-                textAlign,
-                available,
-                undo,
-                { applyAction(ApplySelection, Offset(0f, -1f)) },
-                { send(CancelSelection) },
-            )
+        controls = { available ->
+            RecentGestures(shown, canInteract && !state.writing, undo, available)
         },
     )
+}
+
+private val ReviewState.acceptsSwipes get() = !undoing && !writeFailed
+
+private fun ReviewState.canHoldCard() = acceptsSwipes &&
+    (draft != null || settings.bindings.values.any { it.enabled && settings.available(it.action) })
+
+@Composable
+private fun BoxScope.DraftApplyButton(state: ReviewState, canInteract: Boolean, apply: () -> Unit) {
+    val draft = state.draft ?: return
+    if (state.settings.bindings.values.none { it.enabled && it.action == SkipTrack }) {
+        Button(
+            onClick = apply,
+            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+            enabled = draft.isNotEmpty() && canInteract,
+        ) { Text(Res.string.apply.text()) }
+    }
 }
 
 @Composable
 private fun ReviewDeckLayout(
     heading: @Composable ColumnScope.() -> Unit,
     deck: @Composable (Boolean) -> Unit,
-    controls: @Composable (TextAlign, Dp) -> Unit,
+    controls: @Composable (Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val centerDeck = maxWidth >= 600.dp
@@ -212,7 +215,7 @@ private fun ReviewDeckLayout(
                             Spacer(Modifier.height(20.dp))
                         }
                     },
-                ) { controls(TextAlign.Start, it) }
+                ) { controls(it) }
                 Box(Modifier.weight(1.5f).zIndex(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     if (this@BoxWithConstraints.maxHeight < 380.dp) {
                         BoxWithConstraints(Modifier.fillMaxSize(.86f), contentAlignment = Alignment.Center) {
@@ -259,7 +262,7 @@ private fun ReviewDeckLayout(
                         Spacer(Modifier.height(12.dp))
                     }
                 },
-            ) { controls(TextAlign.Center, it) }
+            ) { controls(it) }
         }
     }
 }
@@ -292,12 +295,7 @@ private fun EmptyDeck(shown: ReviewState, send: (ReviewIntent) -> Unit, undo: ()
         if (shown.loadError == null && shown.nextOffset != null) {
             ShuffleLoadingCards()
             Spacer(Modifier.height(12.dp))
-            if (shown.total > 0) {
-                Text(Res.string.import_progress.text(shown.tracks.size.toString(), shown.total.toString()))
-                LinearProgressIndicator(progress = { (shown.tracks.size.toFloat() / shown.total).coerceIn(0f, 1f) })
-            } else {
-                Text(Res.string.shuffling.text())
-            }
+            ImportProgress(shown.tracks.size, shown.total)
         } else {
             Text(
                 shown.loadError?.text() ?: Res.string.no_tracks.text(),
@@ -330,56 +328,6 @@ private fun ReviewHeading(state: ReviewState) {
 }
 
 @Composable
-private fun ReviewControls(
-    shown: ReviewState,
-    motion: Boolean,
-    textAlign: TextAlign,
-    available: Dp,
-    undo: () -> Unit,
-    apply: () -> Unit,
-    cancel: () -> Unit,
-) {
-    val draft = shown.draft
-    val applyArrows =
-        shown.settings.bindings
-            .filterValues { it.enabled && it.action == SkipTrack }
-            .keys
-            .joinToString(" ") { gestureSymbol(it.ordinal) }
-    RemainingReviewSpace(
-        height = available,
-        modifier = Modifier.fillMaxWidth(),
-        before = {
-            if (draft != null) {
-                val hint = if (applyArrows.isEmpty()) {
-                    Res.string.multi_button.text()
-                } else {
-                    Res.string.multi_apply.text(applyArrows)
-                }
-                Text(hint, Modifier.fillMaxWidth(), textAlign = textAlign, style = MaterialTheme.typography.bodyMedium)
-            }
-        },
-        after = {
-            if (draft != null) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = if (textAlign == TextAlign.Center) {
-                        Arrangement.Center
-                    } else {
-                        Arrangement.Start
-                    },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (applyArrows.isEmpty()) {
-                        Button(apply, enabled = draft.isNotEmpty()) { Text(Res.string.apply.text()) }
-                    }
-                    TextButton(cancel) { Text(Res.string.cancel.text()) }
-                }
-            }
-        },
-    ) { RecentGestures(shown, !motion && !shown.writing, undo, it) }
-}
-
-@Composable
 private fun accessibilityActions(
     shown: ReviewState,
     hold: () -> Boolean,
@@ -388,6 +336,13 @@ private fun accessibilityActions(
     return buildList {
         if (shown.draft == null) {
             add(CustomAccessibilityAction(Res.string.choose_actions.text()) { hold() })
+        } else {
+            add(
+                CustomAccessibilityAction(Res.string.cancel.text()) {
+                    hold()
+                    true
+                }
+            )
         }
         val enabled =
             shown.settings.bindings.filterValues {

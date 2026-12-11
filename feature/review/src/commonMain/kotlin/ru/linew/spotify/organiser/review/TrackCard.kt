@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -34,14 +33,12 @@ import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.Image
-import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.compose.asPainter
 import coil3.request.ImageRequest
@@ -51,7 +48,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import ru.linew.spotify.organiser.review.resources.Res
 import ru.linew.spotify.organiser.reviewcore.domain.Track
-import ru.linew.spotify.organiser.ui.icons.MusicNoteIcon
+import ru.linew.spotify.organiser.ui.components.CoverImage
 
 private const val BLACK_TEXT_LIGHTNESS = 80f
 private const val SAMPLE_WIDTH = 32
@@ -92,14 +89,11 @@ internal fun TrackCard(
     ) {
         val artwork: @Composable (Modifier) -> Unit = { artworkModifier ->
             Box(artworkModifier.aspectRatio(1.04f).clip(RoundedCornerShape(14.dp))) {
-                if (image == null) MusicNoteIcon(Modifier.align(Alignment.Center).size(40.dp))
-                AsyncImage(
-                    model = request,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    onSuccess = { image = it.result.image }
-                )
+                CoverImage(
+                    if (source == null) null else request,
+                    Modifier.fillMaxSize(),
+                    noteSize = 40.dp
+                ) { image = it }
                 overlay()
             }
         }

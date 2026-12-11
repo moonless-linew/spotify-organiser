@@ -53,7 +53,7 @@ internal fun RecentGestures(state: ReviewState, canUndo: Boolean, undo: () -> Un
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(Res.string.history.text(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                UndoButton(visible = count > 0 && state.draft == null, enabled = canUndo, onClick = undo)
+                UndoButton(visible = count > 0, enabled = canUndo, onClick = undo)
             }
             if (count == 0) {
                 Text(

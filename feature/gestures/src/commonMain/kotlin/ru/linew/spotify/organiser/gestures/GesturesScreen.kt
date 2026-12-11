@@ -4,9 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -26,20 +24,11 @@ import androidx.compose.ui.unit.dp
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettings
 import ru.linew.spotify.organiser.reviewcore.domain.label
-import ru.linew.spotify.organiser.strings.Res
-import ru.linew.spotify.organiser.strings.gesture_hint
-import ru.linew.spotify.organiser.strings.gestures
 import ru.linew.spotify.organiser.strings.text
 
 @Composable
 fun GesturesScreen(settings: ReviewSettings, edit: (Direction) -> Unit, toggle: (Direction) -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 20.dp)) {
-        Text(
-            Res.string.gesture_hint.text(),
-            Modifier.padding(horizontal = 20.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(16.dp))
         Direction.entries.forEach { direction ->
             val title = direction.title.text()
             val binding = settings.bindings.getValue(direction)

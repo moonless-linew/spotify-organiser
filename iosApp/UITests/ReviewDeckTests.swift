@@ -63,7 +63,7 @@ final class ReviewDeckTests: XCTestCase {
         }
         XCTAssertTrue(element("Revisión").waitForExistence(timeout: 12))
         element("Abrir menú").tap()
-        element("Gestos").tap()
+        element("Deslizamientos").tap()
         app.buttons["gesture-North"].tap()
         XCTAssertTrue(element("Cancelar").waitForExistence(timeout: 4))
         app.buttons["choose-playlist"].tap()

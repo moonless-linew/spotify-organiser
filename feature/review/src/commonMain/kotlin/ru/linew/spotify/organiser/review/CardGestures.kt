@@ -25,6 +25,7 @@ internal fun Modifier.cardGestures(
             val selecting = callbacks.selecting()
             val first = awaitInitialMovement(down, callbacks.move)
             val multi = if (first == null) callbacks.hold() else selecting
+            if (first == null && !multi) return@awaitEachGesture
             val change = first ?: awaitPointerEvent().changes.first { it.id == down.id }
             trackStroke(down, change, multi, callbacks)
         } finally {

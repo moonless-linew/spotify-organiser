@@ -8,14 +8,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -26,12 +23,11 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 @Composable
-internal fun ReviewProgress(reviewed: Int, total: Int) {
+internal fun ReviewProgress(reviewed: Int, total: Int, animate: Boolean = true) {
     val fraction = (reviewed.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
-    val fill by animateFloatAsState(fraction, tween(240), label = "Review progress")
-    val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
-    val ink = if (dark) Color(0xffcbb8fa) else Color(0xff675397)
-    val track = if (dark) Color(0xff484057) else Color(0xffe2dff7)
+    val fill = if (animate) animateFloatAsState(fraction, tween(240), label = "Review progress").value else fraction
+    val ink = MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.outlineVariant
     val description = Res.string.progress.text()
     Canvas(
         Modifier.fillMaxWidth().height(18.dp).progressSemantics(fraction)

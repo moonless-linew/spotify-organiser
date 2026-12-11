@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
@@ -28,6 +29,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -58,13 +61,14 @@ import ru.linew.spotify.organiser.strings.LiteralText
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.added_count
 import ru.linew.spotify.organiser.strings.apply
+import ru.linew.spotify.organiser.strings.cancel
 import ru.linew.spotify.organiser.strings.complete
 import ru.linew.spotify.organiser.strings.create
 import ru.linew.spotify.organiser.strings.gestures
 import ru.linew.spotify.organiser.strings.guide
+import ru.linew.spotify.organiser.strings.history
 import ru.linew.spotify.organiser.strings.import_progress
 import ru.linew.spotify.organiser.strings.menu
-import ru.linew.spotify.organiser.strings.multi_apply
 import ru.linew.spotify.organiser.strings.name
 import ru.linew.spotify.organiser.strings.new_playlist
 import ru.linew.spotify.organiser.strings.no_gestures
@@ -73,6 +77,7 @@ import ru.linew.spotify.organiser.strings.north
 import ru.linew.spotify.organiser.strings.pick_playlist
 import ru.linew.spotify.organiser.strings.playlist
 import ru.linew.spotify.organiser.strings.playlists
+import ru.linew.spotify.organiser.strings.progress
 import ru.linew.spotify.organiser.strings.refresh
 import ru.linew.spotify.organiser.strings.review
 import ru.linew.spotify.organiser.strings.search_playlists
@@ -81,6 +86,7 @@ import ru.linew.spotify.organiser.strings.undo
 import ru.linew.spotify.organiser.strings.undo_last
 import ru.linew.spotify.organiser.ui.ReviewHome
 import ru.linew.spotify.organiser.ui.SignedInReview
+import kotlin.math.roundToInt
 
 class ReviewNavigationTest {
     @get:Rule val compose = createComposeRule()
@@ -97,7 +103,7 @@ class ReviewNavigationTest {
 
     private fun openMenu(item: String) {
         compose.onNodeWithContentDescription(label(Res.string.menu)).performClick()
-        compose.onNode(hasText(item) and hasClickAction()).performClick()
+        compose.onNode(hasText(item) and hasClickAction()).performScrollTo().assertIsDisplayed().performClick()
     }
 
     private fun card() = compose.onNode(
@@ -260,7 +266,11 @@ class ReviewNavigationTest {
 
     @Test fun diagonalSwipeMovesTheChipAwayFromTheEdgeAndUndoKeepsItsDirection() {
         store.dispatch(ToggleGesture(Direction.NorthWest))
-        openApp()
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(390.dp, 844.dp))) {
+                ReviewHome(store)
+            }
+        }
         val resting = card().getUnclippedBoundsInRoot().let { (it.left + it.right) / 2 }
         card().performTouchInput {
             down(center)
@@ -268,7 +278,9 @@ class ReviewNavigationTest {
         }
         val chip = compose.onNodeWithText("↖ Утро")
         chip.assertIsDisplayed()
-        assertTrue(chip.getUnclippedBoundsInRoot().let { (it.left + it.right) / 2 } > resting)
+        compose.mainClock.advanceTimeBy(160)
+        val chipCenter = chip.getUnclippedBoundsInRoot().let { (it.left + it.right) / 2 }
+        assertTrue("Chip center $chipCenter should move right of $resting", chipCenter > resting)
         card().performTouchInput { up() }
         compose.onNodeWithText("1 / 2").assertIsDisplayed()
         compose.runOnIdle {
@@ -278,6 +290,31 @@ class ReviewNavigationTest {
         compose.onNodeWithText(label(Res.string.undo)).performClick()
         compose.onNodeWithText("Mood Indigo").assertIsDisplayed()
         compose.onNodeWithText("0 / 2").assertIsDisplayed()
+    }
+
+    @Test fun importCounterAdvancesByOneAndWaveMatchesItsCaption() {
+        val state = store.state.value
+        val tracks = mutableStateOf(emptyList<Track>())
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ReviewScreen(state.copy(tracks = tracks.value, total = 60, nextOffset = 50), {}) {}
+        }
+        compose.runOnIdle { tracks.value = List(50) { exampleTracks.first().copy(id = "id-$it") } }
+        compose.mainClock.advanceTimeBy(128)
+        val wave = compose.onNodeWithContentDescription(label(Res.string.progress))
+        fun displayedCount(): Int {
+            val progress = wave.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+            return (progress.current * 60).roundToInt()
+        }
+        val count = displayedCount()
+        assertTrue(count in 1 until 50)
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(count + 1, displayedCount())
+        val caption = compose.onNodeWithText(label(Res.string.import_progress, (count + 1).toString(), "60"))
+        val bounds = caption.fetchSemanticsNode().boundsInRoot
+        val waveBounds = wave.fetchSemanticsNode().boundsInRoot
+        assertEquals(bounds.left, waveBounds.left, 1f)
+        assertEquals(bounds.right, waveBounds.right, 1f)
     }
 
     @Test fun importShowsProgressUntilTheLastPageArrives() {
@@ -320,8 +357,11 @@ class ReviewNavigationTest {
 
     @Test fun holdSelectApplyAndUndoRestoreTheWholeCard() {
         openApp()
+        val history = compose.onNodeWithText(label(Res.string.history))
+        val position = history.getUnclippedBoundsInRoot()
         holdCard()
-        compose.onNodeWithText(label(Res.string.multi_apply, "↑")).assertIsDisplayed()
+        assertEquals(position, history.getUnclippedBoundsInRoot())
+        compose.onNodeWithText(label(Res.string.cancel)).assertDoesNotExist()
         card().performTouchInput {
             down(center)
             moveTo(center + Offset(width * .35f, 0f), 100)
@@ -332,6 +372,15 @@ class ReviewNavigationTest {
         compose.runOnIdle { assertEquals(setOf(LocalPlaylist("В дороге"), RemoveLike), store.state.value.draft) }
         card().performTouchInput { swipe(center, percentOffset(.5f, .12f)) }
         compose.onNodeWithText("Feeling Good").assertIsDisplayed()
+        val undo = compose.onNodeWithText(label(Res.string.undo))
+        val undoPosition = undo.getUnclippedBoundsInRoot()
+        holdCard()
+        assertEquals(undoPosition, undo.getUnclippedBoundsInRoot())
+        holdCard()
+        compose.runOnIdle {
+            assertEquals(null, store.state.value.draft)
+            assertEquals(1, store.state.value.history.size)
+        }
         openMenu(label(Res.string.playlists))
         compose.onNodeWithText(label(Res.string.added_count, "→", "1")).assertIsDisplayed()
         openMenu(label(Res.string.review))
@@ -358,7 +407,9 @@ class ReviewNavigationTest {
         compose.onNodeWithText(label(Res.string.playlist)).performClick()
         compose.onNodeWithText(label(Res.string.pick_playlist)).assertIsDisplayed()
         compose.onNodeWithText(label(Res.string.search_playlists)).performTextInput("oUl")
-        val row = compose.onNodeWithText("Soul")
+        compose.onNodeWithText(label(Res.string.search_playlists)).performImeAction()
+        val row = compose.onNode(hasText("Soul") and hasAnyAncestor(isDialog()))
+        compose.waitUntil(5_000) { row.fetchSemanticsNode().boundsInRoot.width > 0 }
         val bounds = row.fetchSemanticsNode().boundsInRoot
         val dialog = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot
         assertEquals(dialog.left, bounds.left, 1f)
@@ -374,7 +425,7 @@ class ReviewNavigationTest {
         holdCard()
         compose.onNodeWithText(label(Res.string.apply)).assertIsNotEnabled()
         card().performTouchInput { swipe(center, percentOffset(.5f, .1f)) }
-        compose.onNodeWithText(label(Res.string.apply)).performClick()
+        compose.onNodeWithText(label(Res.string.apply)).performTouchInput { click() }
         compose.onNodeWithText("Feeling Good").assertIsDisplayed()
     }
 
@@ -395,7 +446,7 @@ class ReviewNavigationTest {
         openMenu("GitHub")
         compose.runOnIdle { assertEquals("https://github.com/moonless-linew/spotify-organiser", opened) }
         openMenu(label(Res.string.sign_out))
-        compose.runOnIdle { assertTrue(signedOut) }
+        compose.waitUntil(5_000) { signedOut }
     }
 
     @Test fun disabledDiagonalsResolveClockwiseAndAllDisabledPreservesTheCard() {

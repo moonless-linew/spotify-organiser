@@ -17,6 +17,7 @@ import ru.linew.spotify.organiser.reviewcore.data.LocalReviewSettings
 import ru.linew.spotify.organiser.reviewcore.data.SpotifyLibraryMetadata
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.LikedTracksRepository
+import ru.linew.spotify.organiser.reviewcore.domain.ReviewStorage
 import ru.linew.spotify.organiser.reviewcore.domain.SpotifyPlaylist
 import ru.linew.spotify.organiser.reviewcore.domain.TrackPage
 import ru.linew.spotify.organiser.reviewcore.domain.exampleTracks
@@ -86,7 +87,7 @@ class SpotifyReviewWriteTest {
                 LikedTracksRepository { TrackPage(listOf(track), 1, null) },
                 metadata = meta,
                 writer = meta,
-                progress = LocalReviewHistory(saved::get, saved::put)
+                storage = ReviewStorage(LocalReviewHistory(saved::get, saved::put))
             )
             val original = store()
             original.loadPage(0)

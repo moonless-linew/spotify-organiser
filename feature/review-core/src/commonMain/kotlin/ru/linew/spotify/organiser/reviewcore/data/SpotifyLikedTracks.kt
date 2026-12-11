@@ -50,6 +50,7 @@ class SpotifyLikedTracks(private val api: SpotifyLibraryApi) : LikedTracksReposi
                     duration,
                     id = track.id,
                     coverUrl = track.coverUrl,
+                    addedAt = track.addedAt?.let(::addedAtMillis),
                 )
             },
             page.total,
@@ -57,3 +58,7 @@ class SpotifyLikedTracks(private val api: SpotifyLibraryApi) : LikedTracksReposi
         )
     }
 }
+
+@OptIn(kotlin.time.ExperimentalTime::class)
+private fun addedAtMillis(value: String): Long? =
+    runCatching { kotlin.time.Instant.parse(value).toEpochMilliseconds() }.getOrNull()

@@ -18,10 +18,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 
-internal actual val supportsCoverCamera = false
-
 @Composable
-internal actual fun rememberCoverPicker(onImage: (ByteArray) -> Unit, onError: () -> Unit): (camera: Boolean) -> Unit {
+internal actual fun rememberCoverPicker(onImage: (ByteArray) -> Unit, onError: () -> Unit): () -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val imageCallback by rememberUpdatedState(onImage)

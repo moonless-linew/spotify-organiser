@@ -58,6 +58,15 @@ fun DrawerGlyph(destination: DrawerIcon, open: Boolean, replay: Int = 0) {
                     drawCircle(tint, side * .105f, point(x, y))
                 }
             }
+            DrawerIcon.Settings -> rotate(30f * pulse, center) {
+                drawCircle(tint, side * .27f, style = Stroke(line))
+                drawCircle(tint, side * .09f)
+                repeat(8) { tooth ->
+                    rotate(tooth * 45f, center) {
+                        drawLine(tint, point(.5f, .12f), point(.5f, .22f), line, StrokeCap.Round)
+                    }
+                }
+            }
             DrawerIcon.ExternalLink -> {
                 drawLine(tint, point(.18f, .18f), point(.18f, .82f), line, StrokeCap.Round)
                 drawLine(tint, point(.18f, .82f), point(.82f, .82f), line, StrokeCap.Round)

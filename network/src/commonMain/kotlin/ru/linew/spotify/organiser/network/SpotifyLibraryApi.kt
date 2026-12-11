@@ -151,6 +151,7 @@ class SpotifyLibraryApi(private val client: HttpClient) {
                     artists,
                     track.getValue("duration_ms").jsonPrimitive.long,
                     cover,
+                    item["added_at"]?.jsonPrimitive?.contentOrNull,
                 )
             }
         return SavedTracksPage(

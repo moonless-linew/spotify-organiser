@@ -20,9 +20,11 @@ data class ReviewState(
     val writing: Boolean = false,
     val undoing: Boolean = false,
     val writeFailed: Boolean = false,
-    val loadError: UiText? = null
+    val loadError: UiText? = null,
+    val refreshOffset: Int? = null
 ) {
+    val canResetHistory get() = history.isNotEmpty() && nextOffset == null && !writing && !undoing && !writeFailed
     val draft get() = selectedGestures?.keys
     val track get() = if (nextOffset == null) tracks.getOrNull(history.size) else null
-    val requestedOffset get() = nextOffset?.takeIf { loadError == null }
+    val requestedOffset get() = (nextOffset ?: refreshOffset)?.takeIf { loadError == null }
 }

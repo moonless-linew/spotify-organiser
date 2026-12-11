@@ -76,7 +76,6 @@
     <string name="spotify_error">Spotify-Fehler %1$s. Versuche es erneut.</string>
     <string name="search_playlists">Playlists suchen</string>
     <string name="no_matches">Keine Treffer</string>
-    <string name="camera">Foto aufnehmen</string>
     <string name="gallery">Foto auswählen</string>
     <string name="cover">Playlist-Cover</string>
     <string name="save">Speichern</string>
@@ -86,4 +85,9 @@
     <string name="write_error">Die Wischaktion konnte nicht mit Spotify synchronisiert werden.</string>
     <string name="sign_out">Abmelden</string>
     <string name="sign_out_failed">Abmelden fehlgeschlagen. Bitte erneut versuchen.</string>
+    <string name="settings">Einstellungen</string>
+    <string name="reset_history">Verlauf zurücksetzen</string>
+    <string name="reset_message">Alle Titel kommen zurück in den Stapel. Deine Lieblingssongs und Playlists auf Spotify bleiben erhalten.</string>
+    <string name="confirm_reset">Zurücksetzen</string>
+    <string name="reset_failed">Der Verlauf konnte nicht zurückgesetzt werden. Versuche es erneut.</string>
 </resources>

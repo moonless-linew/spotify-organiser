@@ -66,4 +66,5 @@ dependencies {
     debugImplementation(project(":feature:gestures"))
     debugImplementation(project(":feature:assignment"))
     debugImplementation(project(":feature:completion"))
+    debugImplementation(project(":feature:settings"))
 }

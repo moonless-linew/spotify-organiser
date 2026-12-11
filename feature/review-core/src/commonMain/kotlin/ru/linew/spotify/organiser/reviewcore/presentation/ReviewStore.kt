@@ -11,12 +11,13 @@ import ru.linew.spotify.organiser.reviewcore.domain.LibraryMetadataRepository
 import ru.linew.spotify.organiser.reviewcore.domain.LikedTracksRepository
 import ru.linew.spotify.organiser.reviewcore.domain.LocalPlaylist
 import ru.linew.spotify.organiser.reviewcore.domain.PlaylistWriter
-import ru.linew.spotify.organiser.reviewcore.domain.ReviewHistoryRepository
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettingsRepository
+import ru.linew.spotify.organiser.reviewcore.domain.ReviewStorage
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewWriter
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewedCard
 import ru.linew.spotify.organiser.reviewcore.domain.SpotifyPlaylist
 import ru.linew.spotify.organiser.reviewcore.domain.Track
+import ru.linew.spotify.organiser.reviewcore.domain.TrackPage
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.ResourceText
 import ru.linew.spotify.organiser.strings.playlist_error
@@ -30,7 +31,7 @@ class ReviewStore(
     initialTracks: List<Track> = emptyList(),
     private val metadata: LibraryMetadataRepository? = null,
     private val writer: PlaylistWriter? = null,
-    private val progress: ReviewHistoryRepository? = null,
+    private val storage: ReviewStorage? = null,
 ) {
     private val current =
         MutableStateFlow(
@@ -48,6 +49,7 @@ class ReviewStore(
     private val pageLock = Mutex()
     private var sessionGeneration = 0L
 
+    private var importing: LibraryImport? = null
     private var account: String? = null
     private var decisions = linkedMapOf<String, ReviewedCard>()
 
@@ -118,6 +120,7 @@ class ReviewStore(
 
     fun clearSession() {
         sessionGeneration++
+        importing = null
         account = null
         decisions.clear()
         current.value =
@@ -139,15 +142,18 @@ class ReviewStore(
                 return@withLock
             }
             try {
-                if (progress != null && account == null) {
-                    val id = requireNotNull(metadata).accountId()
-                    if (generation != sessionGeneration) return@withLock
-                    decisions = LinkedHashMap(progress.load(id))
-                    account = id
-                }
+                prepareImport(generation)
+                if (generation != sessionGeneration) return@withLock
                 val page = source.load(offset)
                 if (generation != sessionGeneration) return@withLock
-                current.value = current.value.mergePage(page, decisions)
+                val batch = requireNotNull(importing)
+                val next = batch.accept(page)
+                if (next == null) {
+                    batch.persistChanges(account, storage?.library, decisions.values)
+                    if (generation != sessionGeneration) return@withLock
+                    importing = null
+                }
+                current.value = batch.update(current.value, page, next, decisions)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -157,6 +163,20 @@ class ReviewStore(
                         ?: ResourceText(Res.string.tracks_error)
                 current.value = current.value.copy(loadError = message)
             }
+        }
+    }
+
+    private suspend fun prepareImport(generation: Long) {
+        if (importing != null) return
+        val id = if (storage != null) requireNotNull(metadata).accountId() else null
+        val saved = id?.let { storage?.library?.load(it) }
+        if (generation != sessionGeneration) return
+        account = id
+        if (id != null) decisions = LinkedHashMap(storage?.history?.load(id).orEmpty())
+        importing = LibraryImport(saved)
+        if (saved != null) {
+            current.value = current.value.copy(tracks = emptyList())
+                .mergePage(TrackPage(saved, saved.size, null), decisions).copy(refreshOffset = 0)
         }
     }
 
@@ -172,11 +192,6 @@ class ReviewStore(
                 if (!current.value.writeFailed && change.needsSync) syncPending(remote)
             } else {
                 dispatch(intent)
-                if (intent == RestartReview && library != null) {
-                    current.value = current.value.copy(
-                        tracks = emptyList(), total = 0, nextOffset = 0, loadError = null
-                    )
-                }
             }
         }
     }
@@ -188,7 +203,7 @@ class ReviewStore(
         current.value = state.copy(history = history, selectedGestures = null, undoing = change.undoing)
         decisions[id] = change
         try {
-            saveDecisions()
+            account?.let { storage?.history?.save(it, decisions) }
         } catch (_: Exception) {
             current.value = current.value.copy(writeFailed = true)
         }
@@ -200,7 +215,7 @@ class ReviewStore(
         fun checkpoint() = check(generation == sessionGeneration)
         current.value = current.value.copy(writing = true, writeFailed = false)
         try {
-            remote.drainQueue(decisions, ::checkpoint, ::saveDecisions)
+            remote.drainQueue(decisions, ::checkpoint) { account?.let { storage?.history?.save(it, decisions) } }
             current.value = current.value.copy(undoing = false)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -214,16 +229,13 @@ class ReviewStore(
         }
     }
 
-    private fun saveDecisions() {
-        account?.let { progress?.save(it, decisions) }
-    }
-
     fun dispatch(intent: ReviewIntent) {
         val previous = current.value
         val next = previous.reduce(intent, shuffleOnRestart = library != null)
         if (previous.history.size != next.history.size || intent == RestartReview) {
-            decisions = next.updatedDecisions(previous, intent, decisions)
-            saveDecisions()
+            val updated = next.updatedDecisions(previous, intent, decisions)
+            account?.let { storage?.history?.save(it, updated) }
+            decisions = updated
         }
         if (next.settings != previous.settings) preferences.save(next.settings)
         current.value = next

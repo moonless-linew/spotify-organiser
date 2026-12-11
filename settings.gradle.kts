@@ -42,4 +42,5 @@ rootProject.name = "SpotifyOrganiser"
 include(":androidApp", ":app", ":shared", ":shared:ui", ":network")
 include(":feature:onboarding", ":feature:auth")
 include(":feature:review-core", ":feature:review", ":feature:completion")
+include(":feature:settings")
 include(":feature:gestures", ":feature:assignment", ":feature:playlists")

@@ -13,25 +13,25 @@
     return;
   }
 
-  let opening;
-  function database() {
-    if (!opening) opening = new Promise((resolve, reject) => {
-      const req = indexedDB.open("spotify-organiser-auth", 1);
-      req.onupgradeneeded = () => req.result.createObjectStore("session");
+  const databases = new Map();
+  function database(name, store) {
+    if (!databases.has(name)) databases.set(name, new Promise((resolve, reject) => {
+      const req = indexedDB.open(name, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(store);
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => { opening = null; reject(req.error); };
-    });
-    return opening;
+      req.onerror = () => { databases.delete(name); reject(req.error); };
+    }));
+    return databases.get(name);
   }
 
-  async function transaction(mode, operation) {
-    const db = await database();
+  async function transaction(mode, operation, name = "spotify-organiser-auth", storeName = "session") {
+    const db = await database(name, storeName);
     return new Promise((resolve, reject) => {
-      const tx = db.transaction("session", mode);
+      const tx = db.transaction(storeName, mode);
       let result;
       tx.oncomplete = () => resolve(result);
       tx.onabort = () => reject(tx.error || new Error("Storage unavailable"));
-      operation(tx.objectStore("session"), value => { result = value; });
+      operation(tx.objectStore(storeName), value => { result = value; });
     });
   }
 
@@ -88,7 +88,18 @@
     window.addEventListener("message", message);
   }
 
-  window.organiser = { readSession, writeSession, login };
+  function readLibrary(account) {
+    return transaction("readonly", (store, finish) => {
+      const request = store.get(account);
+      request.onsuccess = () => finish(request.result ?? null);
+    }, "spotify-organiser-library", "collections");
+  }
+
+  function saveLibrary(account, value) {
+    return transaction("readwrite", store => store.put(value, account), "spotify-organiser-library", "collections");
+  }
+
+  window.organiser = { readSession, writeSession, readLibrary, saveLibrary, login };
   const app = document.createElement("script");
   app.src = "organiser.js";
   document.body.appendChild(app);

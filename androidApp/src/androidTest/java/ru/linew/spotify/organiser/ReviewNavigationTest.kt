@@ -63,6 +63,7 @@ import ru.linew.spotify.organiser.strings.added_count
 import ru.linew.spotify.organiser.strings.apply
 import ru.linew.spotify.organiser.strings.cancel
 import ru.linew.spotify.organiser.strings.complete
+import ru.linew.spotify.organiser.strings.confirm_reset
 import ru.linew.spotify.organiser.strings.create
 import ru.linew.spotify.organiser.strings.gestures
 import ru.linew.spotify.organiser.strings.guide
@@ -79,8 +80,10 @@ import ru.linew.spotify.organiser.strings.playlist
 import ru.linew.spotify.organiser.strings.playlists
 import ru.linew.spotify.organiser.strings.progress
 import ru.linew.spotify.organiser.strings.refresh
+import ru.linew.spotify.organiser.strings.reset_history
 import ru.linew.spotify.organiser.strings.review
 import ru.linew.spotify.organiser.strings.search_playlists
+import ru.linew.spotify.organiser.strings.settings
 import ru.linew.spotify.organiser.strings.sign_out
 import ru.linew.spotify.organiser.strings.undo
 import ru.linew.spotify.organiser.strings.undo_last
@@ -292,7 +295,7 @@ class ReviewNavigationTest {
         compose.onNodeWithText("0 / 2").assertIsDisplayed()
     }
 
-    @Test fun importCounterAdvancesByOneAndWaveMatchesItsCaption() {
+    @Test fun importCounterCatchesUpToEachBatchAndWaveMatchesItsCaption() {
         val state = store.state.value
         val tracks = mutableStateOf(emptyList<Track>())
         compose.mainClock.autoAdvance = false
@@ -309,8 +312,10 @@ class ReviewNavigationTest {
         val count = displayedCount()
         assertTrue(count in 1 until 50)
         compose.mainClock.advanceTimeByFrame()
-        assertEquals(count + 1, displayedCount())
-        val caption = compose.onNodeWithText(label(Res.string.import_progress, (count + 1).toString(), "60"))
+        assertTrue(displayedCount() > count)
+        compose.mainClock.advanceTimeBy(180)
+        assertEquals(50, displayedCount())
+        val caption = compose.onNodeWithText(label(Res.string.import_progress, "50", "60"))
         val bounds = caption.fetchSemanticsNode().boundsInRoot
         val waveBounds = wave.fetchSemanticsNode().boundsInRoot
         assertEquals(bounds.left, waveBounds.left, 1f)
@@ -427,6 +432,21 @@ class ReviewNavigationTest {
         card().performTouchInput { swipe(center, percentOffset(.5f, .1f)) }
         compose.onNodeWithText(label(Res.string.apply)).performTouchInput { click() }
         compose.onNodeWithText("Feeling Good").assertIsDisplayed()
+    }
+
+    @Test fun settingsRequiresConfirmationToReturnReviewedTracks() {
+        openApp()
+        card().performTouchInput { swipe(center, percentOffset(.5f, .12f)) }
+        openMenu(label(Res.string.settings))
+        val row = compose.onNode(hasText(label(Res.string.reset_history)) and hasClickAction())
+        row.performTouchInput { click(Offset(width - 2.dp.toPx(), center.y)) }
+        compose.onNodeWithText(label(Res.string.cancel)).performClick()
+        compose.runOnIdle { assertEquals(1, store.state.value.history.size) }
+        compose.onNodeWithText(label(Res.string.reset_history)).performClick()
+        compose.onNodeWithText(label(Res.string.confirm_reset)).performClick()
+        openMenu(label(Res.string.review))
+        compose.onNodeWithText("0 / 2").assertIsDisplayed()
+        compose.onNodeWithText("Mood Indigo").assertIsDisplayed()
     }
 
     @Test fun drawerOpensRepositoryAndSignsOut() {

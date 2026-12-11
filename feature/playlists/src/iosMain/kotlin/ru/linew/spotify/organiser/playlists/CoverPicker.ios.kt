@@ -18,39 +18,22 @@ import platform.UIKit.UIGraphicsEndImageContext
 import platform.UIKit.UIGraphicsGetImageFromCurrentImageContext
 import platform.UIKit.UIImage
 import platform.UIKit.UIImageJPEGRepresentation
-import platform.UIKit.UIImagePickerController
-import platform.UIKit.UIImagePickerControllerSourceType
-import platform.UIKit.UIModalPresentationFullScreen
 import platform.UniformTypeIdentifiers.UTTypeImage
 import platform.posix.memcpy
 
 private const val PERCENT_SCALE = 100.0
 
-internal actual val supportsCoverCamera = true
-
 @Composable
-internal actual fun rememberCoverPicker(onImage: (ByteArray) -> Unit, onError: () -> Unit): (Boolean) -> Unit {
+internal actual fun rememberCoverPicker(onImage: (ByteArray) -> Unit, onError: () -> Unit): () -> Unit {
     val root = LocalUIViewController.current
     val image by rememberUpdatedState(onImage)
     val error by rememberUpdatedState(onError)
-    val delegate = remember { CoverPickerDelegate({ image(it) }, { error() }) }
     val files = remember { CoverFileDelegate({ image(it) }, { error() }) }
-    return { camera ->
+    return {
         val presenter = generateSequence(root) { it.presentedViewController }.last()
-        val source = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
-        if (!camera) {
-            val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeImage), asCopy = true)
-            picker.delegate = files
-            presenter.presentViewController(picker, animated = true, completion = null)
-        } else if (UIImagePickerController.isSourceTypeAvailable(source)) {
-            val picker = UIImagePickerController()
-            picker.sourceType = source
-            picker.delegate = delegate
-            picker.modalPresentationStyle = UIModalPresentationFullScreen
-            presenter.presentViewController(picker, animated = true, completion = null)
-        } else {
-            error()
-        }
+        val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeImage), asCopy = true)
+        picker.delegate = files
+        presenter.presentViewController(picker, animated = true, completion = null)
     }
 }
 

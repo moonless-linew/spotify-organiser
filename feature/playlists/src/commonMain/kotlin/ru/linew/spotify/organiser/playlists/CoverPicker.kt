@@ -5,10 +5,8 @@ import androidx.compose.runtime.Composable
 internal const val MAX_COVER_BYTES = 192 * 1024
 internal const val COVER_SIZE = 512
 
-internal expect val supportsCoverCamera: Boolean
-
 @Composable
-internal expect fun rememberCoverPicker(onImage: (ByteArray) -> Unit, onError: () -> Unit): (camera: Boolean) -> Unit
+internal expect fun rememberCoverPicker(onImage: (ByteArray) -> Unit, onError: () -> Unit): () -> Unit
 
 private const val MAX_JPEG_QUALITY = 90
 private const val MIN_JPEG_QUALITY = 20

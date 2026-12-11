@@ -7,5 +7,6 @@ data class Track(
     val id: String,
     val genre: String? = null,
     val coverUrl: String? = null,
-    val sampleCover: String? = null
+    val sampleCover: String? = null,
+    val addedAt: Long? = null
 )

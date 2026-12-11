@@ -42,7 +42,6 @@ import ru.linew.spotify.organiser.reviewcore.domain.label
 import ru.linew.spotify.organiser.reviewcore.presentation.MAX_PLAYLIST_NAME_LENGTH
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.added_count
-import ru.linew.spotify.organiser.strings.camera
 import ru.linew.spotify.organiser.strings.cancel
 import ru.linew.spotify.organiser.strings.cover
 import ru.linew.spotify.organiser.strings.cover_error
@@ -124,7 +123,9 @@ private fun PlaylistRow(state: PlaylistsState, action: Action, edit: () -> Unit)
             Text(settings.label(action).text(), style = MaterialTheme.typography.titleMedium)
             Text(
                 Res.string.added_count.text(gestures, state.additions[action] ?: 0),
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
         }
     }
@@ -153,6 +154,7 @@ private fun EditPlaylistDialog(
                     OutlinedTextField(
                         editor.name,
                         { if (it.length <= MAX_PLAYLIST_NAME_LENGTH) change(editor.copy(name = it)) },
+                        modifier = Modifier.fillMaxWidth(),
                         enabled = !editor.saving,
                         label = { Text(Res.string.name.text()) },
                         singleLine = true,
@@ -180,12 +182,12 @@ private fun EditPlaylistDialog(
 }
 
 @Composable
-private fun CoverTarget(image: Any?, enabled: Boolean, pick: (Boolean) -> Unit) {
+private fun CoverTarget(image: Any?, enabled: Boolean, pick: () -> Unit) {
     val coverLabel = Res.string.gallery.text()
     Box(
         Modifier.fillMaxWidth().height(112.dp)
             .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
-            .clickable(enabled = enabled, role = Role.Button) { pick(false) }
+            .clickable(enabled = enabled, role = Role.Button, onClick = pick)
             .semantics { contentDescription = coverLabel },
         contentAlignment = Alignment.Center
     ) {
@@ -194,9 +196,6 @@ private fun CoverTarget(image: Any?, enabled: Boolean, pick: (Boolean) -> Unit) 
         } else {
             PlaylistArtwork(image, 88.dp)
         }
-    }
-    if (supportsCoverCamera) {
-        TextButton({ pick(true) }, enabled = enabled) { Text(Res.string.camera.text()) }
     }
 }
 

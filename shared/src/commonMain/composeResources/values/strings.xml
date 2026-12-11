@@ -76,7 +76,6 @@
     <string name="spotify_error">Spotify returned error %1$s. Try again.</string>
     <string name="search_playlists">Search playlists</string>
     <string name="no_matches">No matching playlists</string>
-    <string name="camera">Take a photo</string>
     <string name="gallery">Choose a photo</string>
     <string name="cover">Playlist cover</string>
     <string name="save">Save</string>
@@ -86,4 +85,9 @@
     <string name="write_error">Couldn’t finish syncing this swipe with Spotify.</string>
     <string name="sign_out">Sign out</string>
     <string name="sign_out_failed">Couldn’t sign out. Try again.</string>
+    <string name="settings">Settings</string>
+    <string name="reset_history">Reset review history</string>
+    <string name="reset_message">All tracks will return to the deck. Your Spotify likes and playlists will stay as they are.</string>
+    <string name="confirm_reset">Reset</string>
+    <string name="reset_failed">Couldn’t reset history. Try again.</string>
 </resources>

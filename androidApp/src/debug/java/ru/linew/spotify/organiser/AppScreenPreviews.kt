@@ -131,3 +131,9 @@ private fun TabletDeck() = Deck()
 @Preview(widthDp = 800, heightDp = 360)
 @Composable
 private fun LandscapePhoneDeck() = Deck()
+
+@ScreenPreview
+@Composable
+private fun Settings() = ReviewFrame {
+    ru.linew.spotify.organiser.settings.SettingsScreen(canReset = true, failed = false) {}
+}

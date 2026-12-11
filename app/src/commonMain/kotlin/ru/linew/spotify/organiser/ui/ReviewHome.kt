@@ -66,11 +66,14 @@ import ru.linew.spotify.organiser.review.ReviewViewModel
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.presentation.CancelSelection
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
+import ru.linew.spotify.organiser.settings.SettingsScreen
+import ru.linew.spotify.organiser.settings.SettingsViewModel
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.gestures
 import ru.linew.spotify.organiser.strings.menu
 import ru.linew.spotify.organiser.strings.playlists
 import ru.linew.spotify.organiser.strings.review
+import ru.linew.spotify.organiser.strings.settings
 import ru.linew.spotify.organiser.strings.sign_out
 import ru.linew.spotify.organiser.strings.sign_out_failed
 import ru.linew.spotify.organiser.strings.text
@@ -84,7 +87,8 @@ private enum class Destination(val title: org.jetbrains.compose.resources.String
     Review(
         Res.string.review,
         DrawerIcon.Review
-    ), Gestures(Res.string.gestures, DrawerIcon.Gestures), Playlists(Res.string.playlists, DrawerIcon.Playlists)
+    ), Gestures(Res.string.gestures, DrawerIcon.Gestures), Playlists(Res.string.playlists, DrawerIcon.Playlists),
+    Settings(Res.string.settings, DrawerIcon.Settings)
 }
 
 @Composable
@@ -272,6 +276,12 @@ private fun ReviewDestinations(store: ReviewStore, nav: androidx.navigation.NavH
                 model::save,
                 model::refresh
             )
+        }
+        composable(Destination.Settings.name) {
+            val model = viewModel { SettingsViewModel(store) }
+            val state by model.state.collectAsStateWithLifecycle()
+            val failed by model.failed.collectAsStateWithLifecycle()
+            SettingsScreen(state.canResetHistory, failed, model::reset)
         }
         composable(Destination.Gestures.name) { GestureSettings(store) }
     }

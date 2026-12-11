@@ -26,10 +26,10 @@ fun main() = application {
             ),
             readReviewSettings = { storage.read("settings") },
             saveReviewSettings = { storage.write("settings", it) },
-            history = HistoryStorage(
+            storage = HistoryStorage(
                 { storage.read("history/$it") },
                 { id, value -> storage.write("history/$id", value) }
-            ),
+            ).reviewStorage(),
             saveOnboardingCompletion = { storage.write("onboarded", "true") },
         )
     }

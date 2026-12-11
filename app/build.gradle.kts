@@ -52,6 +52,7 @@ kotlin {
             implementation(project(":feature:gestures"))
             implementation(project(":feature:assignment"))
             implementation(project(":feature:completion"))
+            implementation(project(":feature:settings"))
             implementation(project(":network"))
             implementation(libs.multiplatform.navigation.compose)
             implementation(libs.multiplatform.viewmodel.compose)

@@ -76,7 +76,6 @@
     <string name="spotify_error">Spotify devolvió el error %1$s. Reintenta.</string>
     <string name="search_playlists">Buscar playlists</string>
     <string name="no_matches">Sin resultados</string>
-    <string name="camera">Tomar una foto</string>
     <string name="gallery">Elegir una foto</string>
     <string name="cover">Portada de la playlist</string>
     <string name="save">Guardar</string>
@@ -86,4 +85,9 @@
     <string name="write_error">No se pudo sincronizar el deslizamiento con Spotify.</string>
     <string name="sign_out">Cerrar sesión</string>
     <string name="sign_out_failed">No se pudo cerrar la sesión. Inténtalo de nuevo.</string>
+    <string name="settings">Ajustes</string>
+    <string name="reset_history">Borrar el historial</string>
+    <string name="reset_message">Todas las canciones volverán al mazo. Tus canciones favoritas y playlists de Spotify se conservarán.</string>
+    <string name="confirm_reset">Borrar</string>
+    <string name="reset_failed">No se pudo borrar el historial. Inténtalo de nuevo.</string>
 </resources>

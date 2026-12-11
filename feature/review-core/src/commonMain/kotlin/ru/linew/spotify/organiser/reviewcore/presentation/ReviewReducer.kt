@@ -10,8 +10,7 @@ import ru.linew.spotify.organiser.reviewcore.domain.SwipeVector
 internal fun ReviewState.reduce(intent: ReviewIntent, shuffleOnRestart: Boolean): ReviewState {
     return when (intent) {
         RetryReviewWrite -> this
-        RetryLibrary ->
-            copy(loadError = null, nextOffset = nextOffset ?: 0)
+        RetryLibrary -> retryImport()
         HoldCard -> beginSelection()
         CancelSelection -> copy(selectedGestures = null)
         ApplySelection -> commit(selectedGestures.orEmpty())
@@ -84,3 +83,9 @@ private fun ReviewState.commit(
     } else {
         copy(history = history + ReviewedCard(actions, exit), selectedGestures = null)
     }
+
+private fun ReviewState.retryImport() = if (refreshOffset != null) {
+    copy(loadError = null)
+} else {
+    copy(loadError = null, nextOffset = nextOffset ?: 0)
+}

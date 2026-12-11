@@ -76,7 +76,6 @@
     <string name="spotify_error">Erro %1$s do Spotify. Tente novamente.</string>
     <string name="search_playlists">Buscar playlists</string>
     <string name="no_matches">Nenhum resultado</string>
-    <string name="camera">Tirar foto</string>
     <string name="gallery">Escolher foto</string>
     <string name="cover">Capa da playlist</string>
     <string name="save">Salvar</string>
@@ -86,4 +85,9 @@
     <string name="write_error">Não foi possível sincronizar o deslize com o Spotify.</string>
     <string name="sign_out">Sair</string>
     <string name="sign_out_failed">Não foi possível sair. Tente novamente.</string>
+    <string name="settings">Configurações</string>
+    <string name="reset_history">Limpar histórico</string>
+    <string name="reset_message">Todas as músicas voltarão para a pilha. Suas músicas curtidas e playlists do Spotify serão mantidas.</string>
+    <string name="confirm_reset">Limpar</string>
+    <string name="reset_failed">Não foi possível limpar o histórico. Tente novamente.</string>
 </resources>

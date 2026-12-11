@@ -76,7 +76,6 @@
     <string name="spotify_error">Spotify вернул ошибку %1$s. Попробуй ещё раз.</string>
     <string name="search_playlists">Поиск плейлистов</string>
     <string name="no_matches">Ничего не найдено</string>
-    <string name="camera">Снять фото</string>
     <string name="gallery">Выбрать фото</string>
     <string name="cover">Обложка плейлиста</string>
     <string name="save">Сохранить</string>
@@ -86,4 +85,9 @@
     <string name="write_error">Не удалось применить действие в Spotify.</string>
     <string name="sign_out">Выйти</string>
     <string name="sign_out_failed">Не удалось выйти. Попробуйте ещё раз.</string>
+    <string name="settings">Настройки</string>
+    <string name="reset_history">Сбросить историю действий</string>
+    <string name="reset_message">Все треки вернутся в колоду. Лайки и плейлисты в Spotify останутся как есть.</string>
+    <string name="confirm_reset">Сбросить</string>
+    <string name="reset_failed">Не удалось сбросить историю. Попробуй ещё раз.</string>
 </resources>

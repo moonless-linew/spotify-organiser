@@ -10,6 +10,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import ru.linew.spotify.organiser.network.SpotifyLibraryApi
 import ru.linew.spotify.organiser.network.spotifyWebClient
+import ru.linew.spotify.organiser.reviewcore.data.LocalLikedTracks
 import ru.linew.spotify.organiser.reviewcore.data.LocalReviewHistory
 import ru.linew.spotify.organiser.reviewcore.data.LocalReviewSettings
 import ru.linew.spotify.organiser.reviewcore.data.SpotifyLibraryMetadata
@@ -19,6 +20,9 @@ import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.LibraryMetadataRepository
 import ru.linew.spotify.organiser.reviewcore.domain.LikedTracksRepository
 import ru.linew.spotify.organiser.reviewcore.domain.PlaylistInfo
+import ru.linew.spotify.organiser.reviewcore.domain.RemoveLike
+import ru.linew.spotify.organiser.reviewcore.domain.ReviewStorage
+import ru.linew.spotify.organiser.reviewcore.domain.ReviewedCard
 import ru.linew.spotify.organiser.reviewcore.domain.SkipTrack
 import ru.linew.spotify.organiser.reviewcore.domain.SpotifyPlaylist
 import ru.linew.spotify.organiser.reviewcore.domain.SwipeVector
@@ -143,7 +147,7 @@ class SpotifyLibraryTest {
                 preferences,
                 LikedTracksRepository { TrackPage(exampleTracks, 2, null) },
                 metadata = metadata,
-                progress = history,
+                storage = ReviewStorage(history),
             )
 
         val initial = open()
@@ -169,6 +173,75 @@ class SpotifyLibraryTest {
         restored.dispatch(SwipeCard(Direction.South))
         restored.dispatch(RestartReview)
         assertTrue(history.load("first").isEmpty())
+    }
+
+    @Test
+    fun cachedCollectionChecksOnlyNewPagesAndPreservesTheCurrentCard() = runTest {
+        val disk = mutableMapOf<String, String>()
+        val storage = ReviewStorage(
+            LocalReviewHistory(disk::get, disk::put),
+            LocalLikedTracks(disk::get, disk::put),
+        )
+        var account = "alice"
+        val metadata = object : LibraryMetadataRepository {
+            override suspend fun accountId() = account
+            override suspend fun playlists() = emptyMap<String, PlaylistInfo>()
+        }
+        val track = exampleTracks.first().copy(sampleCover = null, genre = null)
+        fun song(id: String, time: Long) = track.copy(id = id, addedAt = time)
+        val original = listOf(song("a", 2), song("b", 1))
+        fun store(source: LikedTracksRepository) = ReviewStore(
+            preferences,
+            source,
+            metadata = metadata,
+            storage = storage
+        )
+        // A previous app version kept decisions, but had no library snapshot.
+        val oldTrack = track.copy(id = "old-unliked")
+        val oldDecision = ReviewedCard(mapOf(RemoveLike to Direction.South), SwipeVector.up, track = oldTrack)
+        storage.history.save(account, mapOf(oldTrack.id to oldDecision))
+        val first = store { TrackPage(original, 2, null) }
+        first.loadPage(0)
+        first.dispatch(SwipeCard(Direction.North))
+        val restoredCard = first.state.value.track!!.id
+        var fail = true
+        val offsets = mutableListOf<Int>()
+        val second = store { offset ->
+            offsets += offset
+            when (offset) {
+                0 -> TrackPage(listOf(song("new", 3), original.first()), 4, 2)
+                2 -> {
+                    if (fail) error("Interrupted")
+                    TrackPage(listOf(song("same-second", 2), original.last()), 4, 4)
+                }
+                else -> error("Read beyond the saved timestamp")
+            }
+        }
+        second.loadPage(0)
+        assertEquals(restoredCard, second.state.value.track?.id)
+        second.loadPage(2)
+        assertNotNull(second.state.value.loadError)
+        assertEquals(original + oldTrack, storage.library!!.load(account))
+        second.dispatch(RetryLibrary)
+        fail = false
+        second.loadPage(2)
+        assertEquals(listOf(0, 2, 2), offsets)
+        assertNull(second.state.value.requestedOffset)
+        assertEquals(restoredCard, second.state.value.track?.id)
+        assertEquals(5, second.state.value.tracks.distinctBy { it.id }.size)
+        assertEquals(2, second.state.value.history.size)
+        second.perform(RestartReview)
+        assertTrue(second.state.value.history.isEmpty())
+        val reopened = store { TrackPage(listOf(song("new", 3), original.first()), 4, 2) }
+        reopened.loadPage(0)
+        assertNull(reopened.state.value.requestedOffset)
+        assertEquals(5, reopened.state.value.tracks.size)
+        assertTrue(reopened.state.value.tracks.any { it.id == oldTrack.id })
+        assertTrue(reopened.state.value.history.isEmpty())
+        account = "bob"
+        val other = store { TrackPage(emptyList(), 0, null) }
+        other.loadPage(0)
+        assertTrue(other.state.value.tracks.isEmpty())
     }
 
     @Test
@@ -211,7 +284,7 @@ class SpotifyLibraryTest {
                         1 ->
                             respond(
                                 """{"total":3,"next":"https://api.spotify.com/v1/me/tracks?offset=2&limit=50",
-                    "items":[{"track":null},{"track":$song}]}"""
+                    "items":[{"track":null},{"added_at":"2025-01-02T03:04:05Z","track":$song}]}"""
                             )
                         2 ->
                             respond(
@@ -245,6 +318,7 @@ class SpotifyLibraryTest {
             assertEquals("First", track.title)
             assertEquals("One, Two", track.artist)
             assertEquals("1:01", track.duration)
+            assertEquals(1735787045000L, track.addedAt)
             assertEquals("https://i.scdn.co/image/example", track.coverUrl)
             assertNull(track.genre)
             val first = store.state.value.track

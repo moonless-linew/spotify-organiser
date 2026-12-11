@@ -6,4 +6,5 @@ data class SavedTrack(
     val artists: List<String>,
     val durationMs: Long,
     val coverUrl: String?,
+    val addedAt: String? = null,
 )

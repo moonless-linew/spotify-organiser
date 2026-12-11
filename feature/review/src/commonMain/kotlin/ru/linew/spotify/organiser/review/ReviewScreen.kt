@@ -69,7 +69,6 @@ import ru.linew.spotify.organiser.strings.retry
 import ru.linew.spotify.organiser.strings.text
 import ru.linew.spotify.organiser.strings.undo
 import ru.linew.spotify.organiser.strings.write_error
-import ru.linew.spotify.organiser.ui.icons.ShuffleLoadingCards
 
 @Composable
 fun ReviewScreen(
@@ -84,6 +83,12 @@ fun ReviewScreen(
                 TextButton({ send(RetryReviewWrite) }) { Text(Res.string.retry.text()) }
             }
         }
+        if (state.loadError != null && state.refreshOffset != null && state.tracks.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(state.loadError!!.text(), Modifier.weight(1f))
+                TextButton({ send(RetryLibrary) }) { Text(Res.string.retry.text()) }
+            }
+        }
         ReviewDeck(state, send, completed)
     }
 }
@@ -94,6 +99,7 @@ private fun ReviewDeck(
     send: (ReviewIntent) -> Unit,
     completed: @Composable (animateUndo: (() -> Unit) -> Unit) -> Unit,
 ) {
+    if (ImportingLibrary(state)) return
     val animation = remember { DeckMotion() }
     val animateUndo: (() -> Unit) -> Unit = { animation.undo(state, it) }
     val undo = { animateUndo { send(UndoReview) } }
@@ -292,17 +298,8 @@ private fun EmptyDeck(shown: ReviewState, send: (ReviewIntent) -> Unit, undo: ()
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (shown.loadError == null && shown.nextOffset != null) {
-            ShuffleLoadingCards()
-            Spacer(Modifier.height(12.dp))
-            ImportProgress(shown.tracks.size, shown.total)
-        } else {
-            Text(
-                shown.loadError?.text() ?: Res.string.no_tracks.text(),
-                textAlign = TextAlign.Center,
-            )
-            TextButton({ send(RetryLibrary) }) { Text(Res.string.refresh.text()) }
-        }
+        Text(shown.loadError?.text() ?: Res.string.no_tracks.text(), textAlign = TextAlign.Center)
+        TextButton({ send(RetryLibrary) }) { Text(Res.string.refresh.text()) }
         if (shown.history.isNotEmpty()) TextButton(undo) { Text(Res.string.undo.text()) }
     }
 }

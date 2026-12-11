@@ -15,12 +15,12 @@ import ru.linew.spotify.organiser.network.SpotifyAccountsApi
 import ru.linew.spotify.organiser.network.SpotifyLibraryApi
 import ru.linew.spotify.organiser.network.platformHttpClient
 import ru.linew.spotify.organiser.network.spotifyWebClient
-import ru.linew.spotify.organiser.reviewcore.data.LocalReviewHistory
 import ru.linew.spotify.organiser.reviewcore.data.LocalReviewSettings
 import ru.linew.spotify.organiser.reviewcore.data.SpotifyLibraryMetadata
 import ru.linew.spotify.organiser.reviewcore.data.SpotifyLikedTracks
 import ru.linew.spotify.organiser.reviewcore.domain.LikedTracksRepository
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettingsRepository
+import ru.linew.spotify.organiser.reviewcore.domain.ReviewStorage
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
 
 private val networkModule = module {
@@ -37,7 +37,7 @@ class AppGraph internal constructor(
     session: PlatformSession,
     readReviewSettings: () -> String?,
     saveReviewSettings: (String) -> Unit,
-    history: HistoryStorage,
+    storage: ReviewStorage,
     saveOnboardingCompletion: () -> Unit,
 ) {
     constructor(
@@ -56,8 +56,8 @@ class AppGraph internal constructor(
         ),
         readReviewSettings,
         saveReviewSettings,
-        history,
-        saveOnboardingCompletion,
+        history.reviewStorage(),
+        saveOnboardingCompletion = saveOnboardingCompletion,
     )
 
     internal val onboarding = OnboardingStore(onboardingCompleted, saveOnboardingCompletion)
@@ -79,7 +79,7 @@ class AppGraph internal constructor(
                         get(),
                         metadata = get<SpotifyLibraryMetadata>(),
                         writer = get<SpotifyLibraryMetadata>(),
-                        progress = LocalReviewHistory(history.read, history.save),
+                        storage = storage,
                     )
                 }
             },

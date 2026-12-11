@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIcons</key>
+    <dict>
+        <key>CFBundlePrimaryIcon</key>
+        <dict>
+            <key>CFBundleIconFiles</key>
+            <array><string>AppIcon60x60</string></array>
+        </dict>
+    </dict>
+    <key>CFBundleIcons~ipad</key>
+    <dict>
+        <key>CFBundlePrimaryIcon</key>
+        <dict>
+            <key>CFBundleIconFiles</key>
+            <array><string>AppIcon76x76</string><string>AppIcon83.5x83.5</string></array>
+        </dict>
+    </dict>
+    <key>NSCameraUsageDescription</key>
+    <string>Take a photo for your playlist cover.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Choose a photo for your playlist cover.</string>
+    <key>CFBundleDisplayName</key>
+    <string>Spotify Organiser</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>ru</string>
+        <string>es</string>
+        <string>de</string>
+        <string>fr</string>
+        <string>pt</string>
+    </array>
+    <key>CADisableMinimumFrameDurationOnPhone</key>
+    <true/>
+</dict>
+</plist>

@@ -1,0 +1,103 @@
+package ru.linew.spotify.organiser.di
+
+import io.ktor.client.HttpClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.koin.core.qualifier.named
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
+import org.koin.dsl.onClose
+import ru.linew.spotify.organiser.feature.auth.REDIRECT_URI
+import ru.linew.spotify.organiser.feature.auth.SpotifyAuthStore
+import ru.linew.spotify.organiser.feature.auth.authModule
+import ru.linew.spotify.organiser.feature.onboarding.OnboardingStore
+import ru.linew.spotify.organiser.network.SpotifyAccountsApi
+import ru.linew.spotify.organiser.network.SpotifyLibraryApi
+import ru.linew.spotify.organiser.network.platformHttpClient
+import ru.linew.spotify.organiser.network.spotifyWebClient
+import ru.linew.spotify.organiser.reviewcore.data.LocalReviewHistory
+import ru.linew.spotify.organiser.reviewcore.data.LocalReviewSettings
+import ru.linew.spotify.organiser.reviewcore.data.SpotifyLibraryMetadata
+import ru.linew.spotify.organiser.reviewcore.data.SpotifyLikedTracks
+import ru.linew.spotify.organiser.reviewcore.domain.LikedTracksRepository
+import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettingsRepository
+import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
+
+private val networkModule = module {
+    val transport = named("spotifyTransport")
+    single(transport) { platformHttpClient() } onClose { it?.close() }
+    single { SpotifyAccountsApi(get(transport)) }
+    single {
+        get<HttpClient>(transport).spotifyWebClient(get<SpotifyAuthStore>()::tokenForRequest)
+    } onClose { it?.close() }
+}
+
+class AppGraph internal constructor(
+    onboardingCompleted: Boolean,
+    session: PlatformSession,
+    readReviewSettings: () -> String?,
+    saveReviewSettings: (String) -> Unit,
+    history: HistoryStorage,
+    saveOnboardingCompletion: () -> Unit,
+) {
+    constructor(
+        onboardingCompleted: Boolean,
+        secureStorage: SecureSessionStorage,
+        readReviewSettings: () -> String?,
+        saveReviewSettings: (String) -> Unit,
+        history: HistoryStorage,
+        saveOnboardingCompletion: () -> Unit,
+    ) : this(
+        onboardingCompleted,
+        PlatformSession(
+            redirectUri = REDIRECT_URI,
+            read = { withContext(Dispatchers.Default) { secureStorage.read().ifEmpty { null } } },
+            write = { value -> withContext(Dispatchers.Default) { secureStorage.write(value) } },
+        ),
+        readReviewSettings,
+        saveReviewSettings,
+        history,
+        saveOnboardingCompletion,
+    )
+
+    internal val onboarding = OnboardingStore(onboardingCompleted, saveOnboardingCompletion)
+
+    private val application = koinApplication {
+        modules(
+            networkModule,
+            authModule(session.read, session.write, session.redirectUri),
+            module {
+                single<ReviewSettingsRepository> {
+                    LocalReviewSettings(readReviewSettings, saveReviewSettings, live = true)
+                }
+                single { SpotifyLibraryApi(get()) }
+                single<LikedTracksRepository> { SpotifyLikedTracks(get()) }
+                single { SpotifyLibraryMetadata(get()) }
+                single {
+                    ReviewStore(
+                        get(),
+                        get(),
+                        metadata = get<SpotifyLibraryMetadata>(),
+                        writer = get<SpotifyLibraryMetadata>(),
+                        progress = LocalReviewHistory(history.read, history.save),
+                    )
+                }
+            },
+        )
+    }
+
+    internal val koin
+        get() = application.koin
+
+    internal val auth: SpotifyAuthStore
+        get() = koin.get()
+
+    internal val review: ReviewStore
+        get() = koin.get()
+
+    fun finishSpotifyLogin(callback: String) = auth.complete(callback)
+
+    fun spotifyBrowserClosed() = auth.browserClosed()
+
+    fun close() = application.close()
+}

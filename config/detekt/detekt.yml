@@ -1,0 +1,22 @@
+# Compose UI functions follow the AndroidX convention for component names.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable', 'Preview']
+formatting:
+  FunctionName:
+    ignoreAnnotated: ['Composable', 'Preview']
+style:
+  MagicNumber:
+    # Layout dimensions, normalized paths and keyframes are authored inline in Compose.
+    ignoreAnnotated: ['Composable', 'Test']
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview', 'ScreenPreview']
+complexity:
+  LongParameterList:
+    # Composable callbacks carry user events back to the screen ViewModel.
+    ignoreAnnotated: ['Composable']
+  LongMethod:
+    # Compose screen trees and end-to-end tests describe one flow.
+    ignoreAnnotated: ['Composable', 'Test']
+  TooManyFunctions:
+    ignoreAnnotatedFunctions: ['Preview', 'ScreenPreview']

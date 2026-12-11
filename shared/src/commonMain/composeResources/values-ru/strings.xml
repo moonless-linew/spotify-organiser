@@ -25,14 +25,14 @@
     <string name="choose_actions">Выбрать несколько действий</string>
     <string name="apply">Применить</string>
     <string name="cancel">Отмена</string>
-    <string name="undo">Отменить</string>
+    <string name="undo">Отменить последний шаг</string>
     <string name="remove_selection">Снять · %1$s</string>
     <string name="shuffling">Перемешиваем любимые треки…</string>
     <string name="no_tracks">В Spotify пока нет любимых треков.</string>
     <string name="refresh">Обновить</string>
     <string name="guide">Подсказка жестов</string>
     <string name="progress">Прогресс разбора</string>
-    <string name="history">История жестов</string>
+    <string name="history">История</string>
     <string name="first_swipe">Смахни карточку, чтобы начать историю.</string>
     <string name="no_gestures">Нет настроенных жестов</string>
     <string name="multi_apply">Свайпами выбери действия. Свайп %1$s — применить.</string>
@@ -47,7 +47,6 @@
     <string name="duplicate">Плейлист уже есть</string>
     <string name="retry">Повторить</string>
     <string name="complete">Разбор завершён</string>
-    <string name="all_reviewed">Все треки разобраны.</string>
     <string name="undo_last">Вернуть последний трек</string>
     <string name="restart">Начать заново</string>
     <string name="story_library">Разбери любимые треки</string>
@@ -87,4 +86,6 @@
     <string name="save_error">Не удалось сохранить плейлист. Попробуй ещё раз.</string>
     <string name="created_cover_error">Плейлист создан. Попробуй сохранить обложку ещё раз.</string>
     <string name="write_error">Не удалось применить действие в Spotify.</string>
+    <string name="sign_out">Выйти</string>
+    <string name="sign_out_failed">Не удалось выйти. Попробуйте ещё раз.</string>
 </resources>

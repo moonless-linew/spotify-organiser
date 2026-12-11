@@ -35,7 +35,7 @@ private fun AppContent(graph: AppGraph, openSpotifyLogin: (String) -> Unit) {
     val authState by login.state.collectAsStateWithLifecycle()
     when {
         authState.restoring -> Surface(Modifier.fillMaxSize()) {}
-        authState.signedIn -> SignedInReview(graph.review)
+        authState.signedIn -> SignedInReview(graph.review, login::signOut)
         else -> {
             LaunchedEffect(graph) { graph.review.clearSession() }
             SpotifyLoginScreen(authState) { login.beginLogin()?.let(openSpotifyLogin) }
@@ -44,6 +44,6 @@ private fun AppContent(graph: AppGraph, openSpotifyLogin: (String) -> Unit) {
 }
 
 @Composable
-fun SignedInReview(review: ReviewStore) {
-    ReviewHome(review)
+fun SignedInReview(review: ReviewStore, signOut: (suspend () -> Boolean)? = null) {
+    ReviewHome(review, signOut)
 }

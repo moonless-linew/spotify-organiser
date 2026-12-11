@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -36,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -64,6 +67,8 @@ import ru.linew.spotify.organiser.strings.gestures
 import ru.linew.spotify.organiser.strings.menu
 import ru.linew.spotify.organiser.strings.playlists
 import ru.linew.spotify.organiser.strings.review
+import ru.linew.spotify.organiser.strings.sign_out
+import ru.linew.spotify.organiser.strings.sign_out_failed
 import ru.linew.spotify.organiser.strings.text
 import ru.linew.spotify.organiser.ui.icons.AppLogo
 import ru.linew.spotify.organiser.ui.icons.DrawerGlyph
@@ -79,12 +84,12 @@ private enum class Destination(val title: org.jetbrains.compose.resources.String
 }
 
 @Composable
-fun ReviewHome(store: ReviewStore) {
-    ReviewTheme { ReviewNavigation(store) }
+fun ReviewHome(store: ReviewStore, signOut: (suspend () -> Boolean)? = null) {
+    ReviewTheme { ReviewNavigation(store, signOut) }
 }
 
 @Composable
-private fun ReviewNavigation(store: ReviewStore) {
+private fun ReviewNavigation(store: ReviewStore, signOut: (suspend () -> Boolean)?) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -101,34 +106,16 @@ private fun ReviewNavigation(store: ReviewStore) {
     }
     ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = drawer.isOpen, drawerContent = {
         ModalDrawerSheet(Modifier.widthIn(max = 320.dp)) {
-            Row(
-                Modifier.fillMaxWidth().padding(24.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ReviewDrawer(
+                current,
+                drawer.currentValue == DrawerValue.Open,
+                signOut,
+                { scope.launch { drawer.close() } }
             ) {
-                Text("Spotify Organiser", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-                AppLogo()
-            }
-            Destination.entries.forEach { destination ->
-                val hover = remember { MutableInteractionSource() }
-                var replay by remember { mutableIntStateOf(0) }
-                LaunchedEffect(hover) {
-                    hover.interactions.collect { if (it is HoverInteraction.Enter) replay++ }
+                scope.launch {
+                    drawer.close()
+                    navigate(it)
                 }
-                NavigationDrawerItem(
-                    label = { Text(destination.title.text()) },
-                    selected = current == destination,
-                    icon = {
-                        DrawerGlyph(destination.icon, drawer.currentValue == DrawerValue.Open, replay)
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp).hoverable(hover),
-                    onClick = {
-                        scope.launch {
-                            drawer.close()
-                            navigate(destination)
-                        }
-                    }
-                )
             }
         }
     }) {
@@ -157,6 +144,80 @@ private fun ReviewNavigation(store: ReviewStore) {
             }
         }
     }
+}
+
+@Composable
+private fun ReviewDrawer(
+    current: Destination,
+    open: Boolean,
+    signOut: (suspend () -> Boolean)?,
+    close: () -> Unit,
+    navigate: (Destination) -> Unit,
+) {
+    val uriHandler = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    var signingOut by remember { mutableStateOf(false) }
+    var signOutFailed by remember { mutableStateOf(false) }
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Row(
+            Modifier.fillMaxWidth().padding(24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Spotify Organiser", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            AppLogo()
+        }
+        Destination.entries.forEach { destination ->
+            DrawerItem(
+                destination.title.text(),
+                destination.icon,
+                open,
+                current == destination
+            ) { navigate(destination) }
+        }
+        HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        DrawerItem("GitHub", DrawerIcon.ExternalLink, open) {
+            uriHandler.openUri("https://github.com/moonless-linew/spotify-organiser")
+            close()
+        }
+        if (signOut != null) {
+            DrawerItem(Res.string.sign_out.text(), DrawerIcon.SignOut, open) {
+                if (!signingOut) {
+                    signingOut = true
+                    scope.launch {
+                        try {
+                            signOutFailed = !signOut()
+                        } finally {
+                            signingOut = false
+                        }
+                    }
+                }
+            }
+        }
+        if (signOutFailed) {
+            Text(
+                Res.string.sign_out_failed.text(),
+                Modifier.padding(horizontal = 24.dp),
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    }
+}
+
+@Composable
+private fun DrawerItem(label: String, icon: DrawerIcon, open: Boolean, selected: Boolean = false, click: () -> Unit) {
+    val hover = remember { MutableInteractionSource() }
+    var replay by remember { mutableIntStateOf(0) }
+    LaunchedEffect(hover) {
+        hover.interactions.collect { if (it is HoverInteraction.Enter) replay++ }
+    }
+    NavigationDrawerItem(
+        label = { Text(label) },
+        selected = selected,
+        icon = { DrawerGlyph(icon, open, replay) },
+        modifier = Modifier.padding(horizontal = 12.dp).hoverable(hover),
+        onClick = click
+    )
 }
 
 @Composable

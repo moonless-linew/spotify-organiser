@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ru.linew.spotify.organiser.strings.Res
-import ru.linew.spotify.organiser.strings.all_reviewed
 import ru.linew.spotify.organiser.strings.complete
 import ru.linew.spotify.organiser.strings.restart
 import ru.linew.spotify.organiser.strings.text
@@ -56,7 +55,6 @@ private fun CompletionActions(undo: () -> Unit, replay: () -> Unit, modifier: Mo
     ) {
         Text(Res.string.complete.text(), style = MaterialTheme.typography.headlineLarge)
         LinearProgressIndicator(progress = { 1f }, modifier = Modifier.width(180.dp))
-        Text(Res.string.all_reviewed.text(), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(undo) { Text(Res.string.undo_last.text()) }
         TextButton(replay) { Text(Res.string.restart.text()) }
     }

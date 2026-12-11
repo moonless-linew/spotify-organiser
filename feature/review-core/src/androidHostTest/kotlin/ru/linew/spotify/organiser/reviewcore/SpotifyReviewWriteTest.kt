@@ -23,7 +23,6 @@ import ru.linew.spotify.organiser.reviewcore.presentation.HoldCard
 import ru.linew.spotify.organiser.reviewcore.presentation.RetryReviewWrite
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
 import ru.linew.spotify.organiser.reviewcore.presentation.SwipeCard
-import ru.linew.spotify.organiser.reviewcore.presentation.ToggleGesture
 import ru.linew.spotify.organiser.reviewcore.presentation.UndoReview
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -91,8 +90,6 @@ class SpotifyReviewWriteTest {
             original.loadPlaylists()
             original.dispatch(AssignGesture(Direction.East, SpotifyPlaylist("new")))
             original.dispatch(AssignGesture(Direction.West, SpotifyPlaylist("old")))
-            original.dispatch(ToggleGesture(Direction.East))
-            original.dispatch(ToggleGesture(Direction.West))
             original.perform(HoldCard)
             for (dir in listOf(Direction.East, Direction.West, Direction.South)) original.perform(SwipeCard(dir))
             original.perform(ApplySelection)

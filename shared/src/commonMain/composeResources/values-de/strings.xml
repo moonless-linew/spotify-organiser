@@ -25,14 +25,14 @@
     <string name="choose_actions">Mehrere Aktionen wählen</string>
     <string name="apply">Anwenden</string>
     <string name="cancel">Abbrechen</string>
-    <string name="undo">Rückgängig</string>
+    <string name="undo">Letzten Schritt rückgängig machen</string>
     <string name="remove_selection">Abwählen · %1$s</string>
     <string name="shuffling">Lieblingssongs werden gemischt…</string>
     <string name="no_tracks">Du hast noch keine Lieblingssongs auf Spotify.</string>
     <string name="refresh">Aktualisieren</string>
     <string name="guide">Gestenübersicht</string>
     <string name="progress">Fortschritt</string>
-    <string name="history">Letzte Gesten</string>
+    <string name="history">Verlauf</string>
     <string name="first_swipe">Wische eine Karte, um zu beginnen.</string>
     <string name="no_gestures">Keine Gesten eingerichtet</string>
     <string name="multi_apply">Wische, um Aktionen zu wählen. Wische %1$s zum Anwenden.</string>
@@ -47,7 +47,6 @@
     <string name="duplicate">Diese Playlist existiert bereits</string>
     <string name="retry">Erneut versuchen</string>
     <string name="complete">Durchsicht abgeschlossen</string>
-    <string name="all_reviewed">Du hast alle Songs durchgesehen.</string>
     <string name="undo_last">Letzten Song zurückholen</string>
     <string name="restart">Neu beginnen</string>
     <string name="story_library">Entdecke deine Lieblingssongs neu</string>
@@ -87,4 +86,6 @@
     <string name="save_error">Playlist konnte nicht gespeichert werden.</string>
     <string name="created_cover_error">Playlist erstellt. Versuche erneut, das Cover zu speichern.</string>
     <string name="write_error">Die Geste konnte nicht mit Spotify synchronisiert werden.</string>
+    <string name="sign_out">Abmelden</string>
+    <string name="sign_out_failed">Abmelden fehlgeschlagen. Bitte erneut versuchen.</string>
 </resources>

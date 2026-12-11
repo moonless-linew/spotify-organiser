@@ -97,6 +97,13 @@ class SpotifyAuthTest {
             val restored = newStore()
             restored.state.first { it.signedIn }
             assertEquals("test-token", restored.tokenForRequest(null))
+            assertTrue(restored.signOut())
+            assertNull(saved)
+            assertFalse(restored.state.value.signedIn)
+            assertFailsWith<IllegalStateException> { restored.tokenForRequest(null) }
+            val restarted = newStore()
+            restarted.state.first { !it.restoring }
+            assertFalse(restarted.state.value.signedIn)
             assertEquals(1, calls)
         } finally {
             client.close()

@@ -58,6 +58,25 @@ fun DrawerGlyph(destination: DrawerIcon, open: Boolean, replay: Int = 0) {
                     drawCircle(tint, side * .105f, point(x, y))
                 }
             }
+            DrawerIcon.ExternalLink -> {
+                drawLine(tint, point(.18f, .18f), point(.18f, .82f), line, StrokeCap.Round)
+                drawLine(tint, point(.18f, .82f), point(.82f, .82f), line, StrokeCap.Round)
+                translate(left = side * .05f * pulse, top = -side * .05f * pulse) {
+                    drawLine(tint, point(.40f, .60f), point(.80f, .20f), line, StrokeCap.Round)
+                    drawLine(tint, point(.48f, .20f), point(.80f, .20f), line, StrokeCap.Round)
+                    drawLine(tint, point(.80f, .20f), point(.80f, .52f), line, StrokeCap.Round)
+                }
+            }
+            DrawerIcon.SignOut -> {
+                drawLine(tint, point(.18f, .16f), point(.18f, .84f), line, StrokeCap.Round)
+                drawLine(tint, point(.18f, .16f), point(.48f, .16f), line, StrokeCap.Round)
+                drawLine(tint, point(.18f, .84f), point(.48f, .84f), line, StrokeCap.Round)
+                translate(left = side * .08f * pulse) {
+                    drawLine(tint, point(.38f, .5f), point(.82f, .5f), line, StrokeCap.Round)
+                    drawLine(tint, point(.64f, .32f), point(.82f, .5f), line, StrokeCap.Round)
+                    drawLine(tint, point(.64f, .68f), point(.82f, .5f), line, StrokeCap.Round)
+                }
+            }
             DrawerIcon.Playlists -> translate(top = -side * .14f * pulse) {
                 rotate(-10f * pulse, center) {
                     drawLine(tint, point(.34f, .76f), point(.34f, .35f), line, StrokeCap.Round)

@@ -1,6 +1,25 @@
 import XCTest
 
 final class ReviewDeckTests: XCTestCase {
+    func testDemoSignOutAndSignIn() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-review", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+        app.launch()
+        func element(_ label: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+        }
+        let menu = element("Открыть меню")
+        XCTAssertTrue(menu.waitForExistence(timeout: 12))
+        menu.tap()
+        let signOut = element("Выйти")
+        XCTAssertTrue(signOut.waitForExistence(timeout: 5))
+        signOut.tap()
+        let signIn = element("Войти через Spotify")
+        XCTAssertTrue(signIn.waitForExistence(timeout: 5))
+        signIn.tap()
+        XCTAssertTrue(element("Mood Indigo").waitForExistence(timeout: 5))
+    }
+
     func testSwipeUndoAndStableHistoryWithDifferentTitleLengths() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-review", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
@@ -11,7 +30,7 @@ final class ReviewDeckTests: XCTestCase {
         }
         let first = text("Mood Indigo")
         XCTAssertTrue(first.waitForExistence(timeout: 12))
-        let undo = text("Отменить")
+        let undo = text("Отменить последний шаг")
         let card = app.coordinate(withNormalizedOffset: CGVector(dx: 0.48, dy: 0.40))
         let right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.40))
 

@@ -213,10 +213,9 @@ private fun ReviewDeckLayout(
                         }
                     },
                 ) { controls(TextAlign.Start, it) }
-                LandscapeDeck(
-                    Modifier.weight(1.5f).zIndex(1f).fillMaxHeight().padding(vertical = 16.dp),
-                    deck,
-                )
+                Box(Modifier.weight(1.5f).zIndex(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    LandscapeDeck(Modifier.fillMaxSize(.8f), deck)
+                }
             }
         } else {
             val columnWidth = minOf(maxWidth - 40.dp, 390.dp)

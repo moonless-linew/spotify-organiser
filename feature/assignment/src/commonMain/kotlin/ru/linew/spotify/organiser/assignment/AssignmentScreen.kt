@@ -2,7 +2,6 @@ package ru.linew.spotify.organiser.assignment
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -98,7 +97,7 @@ fun AssignmentScreen(
 private fun ActionChoices(direction: Direction, state: AssignmentState, pick: () -> Unit, assign: (Action) -> Unit) {
     val settings = state.settings
     val selected = settings.bindings.getValue(direction).action
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).selectableGroup()) {
+    Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
         for (action in listOf(SkipTrack, RemoveLike)) {
             AssignmentRow(settings.label(action).text(), selected == action) { assign(action) }
         }
@@ -139,17 +138,19 @@ private fun PlaylistPicker(
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
     )
-    LazyColumn(modifier.selectableGroup(), contentPadding = PaddingValues(horizontal = 20.dp)) {
+    LazyColumn(modifier.fillMaxWidth().selectableGroup()) {
         item {
-            if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            state.error?.let {
-                Text(it.text())
-                TextButton(retry) { Text(Res.string.retry.text()) }
-            }
-            if (!state.loading && state.error == null && matches.isEmpty()) {
-                Text(
-                    (if (all.isEmpty()) Res.string.no_playlists else Res.string.no_matches).text()
-                )
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                state.error?.let {
+                    Text(it.text())
+                    TextButton(retry) { Text(Res.string.retry.text()) }
+                }
+                if (!state.loading && state.error == null && matches.isEmpty()) {
+                    Text(
+                        (if (all.isEmpty()) Res.string.no_playlists else Res.string.no_matches).text()
+                    )
+                }
             }
         }
         items(matches, key = { if (it is SpotifyPlaylist) it.id else (it as LocalPlaylist).name }) { action ->
@@ -158,7 +159,7 @@ private fun PlaylistPicker(
             }
             Row(
                 Modifier.fillMaxWidth().selectable(action == selected, role = Role.RadioButton) { assign(action) }
-                    .padding(vertical = 8.dp),
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 PlaylistArtwork(artwork)
@@ -184,7 +185,7 @@ private fun AssignmentRow(
             role = if (opensPicker) Role.Button else Role.RadioButton,
             onClick = click
         )
-            .padding(vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(selected, onClick = null)

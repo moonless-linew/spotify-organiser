@@ -66,7 +66,10 @@ data class ReviewSettings(
             return ReviewSettings(
                 listOf(jazz, driving, repeat, evening, focus, morning),
                 Direction.entries.associateWith {
-                    Binding(actions[it.ordinal], it != Direction.SouthEast && it != Direction.SouthWest)
+                    Binding(
+                        actions[it.ordinal],
+                        it in setOf(Direction.North, Direction.East, Direction.South, Direction.West)
+                    )
                 }
             )
         }

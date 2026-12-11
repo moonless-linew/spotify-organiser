@@ -31,6 +31,7 @@ import ru.linew.spotify.organiser.reviewcore.presentation.RestartReview
 import ru.linew.spotify.organiser.reviewcore.presentation.RetryLibrary
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
 import ru.linew.spotify.organiser.reviewcore.presentation.SwipeCard
+import ru.linew.spotify.organiser.reviewcore.presentation.ToggleGesture
 import ru.linew.spotify.organiser.reviewcore.presentation.UndoReview
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,6 +80,14 @@ class SpotifyLibraryTest {
                 listOf(SpotifyPlaylist("a"), SpotifyPlaylist("b")),
                 store.state.value.settings.playlistActions,
             )
+            val bindings = store.state.value.settings.bindings
+            val cardinal = setOf(Direction.North, Direction.South, Direction.West, Direction.East)
+            assertEquals(cardinal, bindings.filterValues { it.enabled }.keys)
+            assertEquals(
+                setOf(SpotifyPlaylist("a"), SpotifyPlaylist("b")),
+                setOf(bindings.getValue(Direction.West).action, bindings.getValue(Direction.East).action)
+            )
+            assertEquals(bindings, prefs.load().bindings)
             store.dispatch(AssignGesture(Direction.North, SpotifyPlaylist("b")))
             assertEquals(
                 SpotifyPlaylist("b"),
@@ -90,6 +99,32 @@ class SpotifyLibraryTest {
             web.close()
             raw.close()
         }
+    }
+
+    @Test
+    fun missingPlaylistDefaultsFillAsOwnedPlaylistsAppearAndRespectManualChanges() = runTest {
+        var saved: String? = null
+        val prefs = LocalReviewSettings({ saved }, { saved = it }, live = true)
+        val catalog = mutableMapOf<String, PlaylistInfo>()
+        val metadata = object : LibraryMetadataRepository {
+            override suspend fun accountId() = "owner"
+            override suspend fun playlists() = catalog.toMap()
+        }
+        val store = ReviewStore(prefs, metadata = metadata)
+        fun side(direction: Direction) = store.state.value.settings.bindings.getValue(direction)
+        store.loadPlaylists()
+        assertEquals(false, side(Direction.West).enabled)
+        catalog["one"] = PlaylistInfo("First", "owner")
+        store.loadPlaylists(refresh = true)
+        assertEquals(SpotifyPlaylist("one"), side(Direction.West).action)
+        assertEquals(false, side(Direction.East).enabled)
+        catalog["two"] = PlaylistInfo("Second", "owner")
+        store.loadPlaylists(refresh = true)
+        assertEquals(SpotifyPlaylist("two"), side(Direction.East).action)
+        store.dispatch(ToggleGesture(Direction.West))
+        store.loadPlaylists(refresh = true)
+        assertEquals(false, side(Direction.West).enabled)
+        assertEquals(side(Direction.West), prefs.load().bindings.getValue(Direction.West))
     }
 
     @Test

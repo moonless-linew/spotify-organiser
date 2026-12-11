@@ -2,10 +2,13 @@ package ru.linew.spotify.organiser
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -70,6 +74,7 @@ import ru.linew.spotify.organiser.strings.playlists
 import ru.linew.spotify.organiser.strings.refresh
 import ru.linew.spotify.organiser.strings.review
 import ru.linew.spotify.organiser.strings.search_playlists
+import ru.linew.spotify.organiser.strings.sign_out
 import ru.linew.spotify.organiser.strings.undo
 import ru.linew.spotify.organiser.strings.undo_last
 import ru.linew.spotify.organiser.ui.ReviewHome
@@ -124,10 +129,11 @@ class ReviewNavigationTest {
             assertEquals("Vertical center at $size", area.center.y, stack.center.y, 2f)
             if (size.width > size.height) {
                 val pxPerDp = area.width / size.width.value
-                val usableHeight = area.height - 32 * pxPerDp
-                val usableWidth = (area.width - 64 * pxPerDp) * .6f
-                assertTrue(stack.center.x > area.center.x)
-                assertTrue(stack.width > 390 * pxPerDp)
+                val usableHeight = area.height * .8f
+                val columnWidth = (area.width - 64 * pxPerDp) * .6f
+                val usableWidth = columnWidth * .8f
+                val columnCenter = area.right - 20 * pxPerDp - columnWidth / 2
+                assertEquals("Horizontal center at $size", columnCenter, stack.center.x, 2f)
                 assertTrue(stack.width <= usableWidth + 2 && stack.height <= usableHeight + 2)
                 assertTrue(stack.width >= usableWidth - 2 || stack.height >= usableHeight - 2)
             }
@@ -229,6 +235,7 @@ class ReviewNavigationTest {
     }
 
     @Test fun diagonalSwipeMovesTheChipAwayFromTheEdgeAndUndoKeepsItsDirection() {
+        store.dispatch(ToggleGesture(Direction.NorthWest))
         openApp()
         val resting = card().getUnclippedBoundsInRoot().let { (it.left + it.right) / 2 }
         card().performTouchInput {
@@ -313,7 +320,12 @@ class ReviewNavigationTest {
         compose.onNodeWithText(label(Res.string.playlist)).performClick()
         compose.onNodeWithText(label(Res.string.pick_playlist)).assertIsDisplayed()
         compose.onNodeWithText(label(Res.string.search_playlists)).performTextInput("oUl")
-        compose.onNodeWithText("Soul").performClick()
+        val row = compose.onNodeWithText("Soul")
+        val bounds = row.fetchSemanticsNode().boundsInRoot
+        val dialog = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot
+        assertEquals(dialog.left, bounds.left, 1f)
+        assertEquals(dialog.right, bounds.right, 1f)
+        row.performTouchInput { click(Offset(2.dp.toPx(), center.y)) }
         compose.runOnIdle {
             assertEquals(
                 LocalPlaylist("Soul"),
@@ -326,6 +338,26 @@ class ReviewNavigationTest {
         card().performTouchInput { swipe(center, percentOffset(.5f, .1f)) }
         compose.onNodeWithText(label(Res.string.apply)).performClick()
         compose.onNodeWithText("Feeling Good").assertIsDisplayed()
+    }
+
+    @Test fun drawerOpensRepositoryAndSignsOut() {
+        var opened: String? = null
+        var signedOut = false
+        val handler = object : UriHandler {
+            override fun openUri(uri: String) { opened = uri }
+        }
+        compose.setContent {
+            CompositionLocalProvider(LocalUriHandler provides handler) {
+                ReviewHome(store) {
+                    signedOut = true
+                    true
+                }
+            }
+        }
+        openMenu("GitHub")
+        compose.runOnIdle { assertEquals("https://github.com/moonless-linew/spotify-organiser", opened) }
+        openMenu(label(Res.string.sign_out))
+        compose.runOnIdle { assertTrue(signedOut) }
     }
 
     @Test fun disabledDiagonalsResolveClockwiseAndAllDisabledPreservesTheCard() {

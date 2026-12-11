@@ -25,14 +25,14 @@
     <string name="choose_actions">Choisir plusieurs actions</string>
     <string name="apply">Appliquer</string>
     <string name="cancel">Annuler</string>
-    <string name="undo">Annuler</string>
+    <string name="undo">Annuler la dernière étape</string>
     <string name="remove_selection">Désélectionner · %1$s</string>
     <string name="shuffling">Mélange des titres likés…</string>
     <string name="no_tracks">Tu n’as pas encore de titres likés sur Spotify.</string>
     <string name="refresh">Actualiser</string>
     <string name="guide">Guide des gestes</string>
     <string name="progress">Progression du tri</string>
-    <string name="history">Gestes récents</string>
+    <string name="history">Historique</string>
     <string name="first_swipe">Glisse une carte pour commencer.</string>
     <string name="no_gestures">Aucun geste configuré</string>
     <string name="multi_apply">Glisse pour choisir les actions. Glisse %1$s pour appliquer.</string>
@@ -47,7 +47,6 @@
     <string name="duplicate">Cette playlist existe déjà</string>
     <string name="retry">Réessayer</string>
     <string name="complete">Tri terminé</string>
-    <string name="all_reviewed">Tu as trié tous tes titres.</string>
     <string name="undo_last">Reprendre le dernier titre</string>
     <string name="restart">Recommencer</string>
     <string name="story_library">Redécouvre tes titres likés</string>
@@ -87,4 +86,6 @@
     <string name="save_error">Impossible de sauvegarder la playlist.</string>
     <string name="created_cover_error">Playlist créée. Réessaie de sauvegarder la pochette.</string>
     <string name="write_error">Impossible de synchroniser ce geste avec Spotify.</string>
+    <string name="sign_out">Se déconnecter</string>
+    <string name="sign_out_failed">Déconnexion impossible. Réessayez.</string>
 </resources>

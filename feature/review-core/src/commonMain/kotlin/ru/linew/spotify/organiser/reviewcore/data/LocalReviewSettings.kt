@@ -46,7 +46,11 @@ class LocalReviewSettings(
                                     REMOVE_LIKE_ID -> RemoveLike
                                     else -> LocalPlaylist(names[id])
                                 }
-                        Binding(action, row.getValue("enabled").jsonPrimitive.boolean)
+                        Binding(
+                            action,
+                            row.getValue("enabled").jsonPrimitive.boolean,
+                            row["autoPlaylist"]?.jsonPrimitive?.boolean == true
+                        )
                     },
                 )
             if (live && root["version"] == null) removeSamples(loaded) else loaded
@@ -54,7 +58,16 @@ class LocalReviewSettings(
             .getOrElse { defaults() }
     }
 
-    private fun defaults() = ReviewSettings.initial().let { if (live) removeSamples(it) else it }
+    private fun defaults(): ReviewSettings {
+        val sample = ReviewSettings.initial()
+        if (!live) return sample
+        val settings = removeSamples(sample)
+        return settings.copy(
+            bindings = settings.bindings.mapValues { (dir, binding) ->
+                binding.copy(autoPlaylist = dir == Direction.West || dir == Direction.East)
+            }
+        )
+    }
 
     private fun removeSamples(settings: ReviewSettings): ReviewSettings {
         val samples = ReviewSettings.initial().playlists
@@ -77,6 +90,7 @@ class LocalReviewSettings(
                 val binding = settings.bindings.getValue(direction)
                 buildJsonObject {
                     put("enabled", binding.enabled)
+                    if (binding.autoPlaylist) put("autoPlaylist", true)
                     if (binding.action is SpotifyPlaylist) put("spotifyId", binding.action.id)
                     put(
                         "action",

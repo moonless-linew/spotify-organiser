@@ -64,23 +64,11 @@ class ReviewStore(
                 val playlists = source.playlists()
                 if (generation != sessionGeneration) return@withLock
                 val latest = current.value
-                current.value =
-                    latest.copy(
-                        settings =
-                        latest.settings.copy(
-                            spotifyPlaylists = playlists,
-                            coverPreviews =
-                            latest.settings.coverPreviews.filterKeys { action ->
-                                action is SpotifyPlaylist &&
-                                    action.id in playlists &&
-                                    playlists[action.id]?.coverUrl ==
-                                    latest.settings.spotifyPlaylists[action.id]
-                                        ?.coverUrl
-                            },
-                        ),
-                        playlistsLoading = false,
-                        playlistsError = null,
-                    )
+                current.value = latest.copy(
+                    settings = latest.settings.withOwnedPlaylists(playlists, preferences),
+                    playlistsLoading = false,
+                    playlistsError = null,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -109,9 +97,8 @@ class ReviewStore(
             val (id, info) = requireNotNull(writer).createPrivatePlaylist(title)
             check(generation == sessionGeneration)
             val latest = current.value
-            val playlists = latest.settings.spotifyPlaylists + (id to info)
-            current.value =
-                latest.copy(settings = latest.settings.copy(spotifyPlaylists = playlists))
+            val catalog = latest.settings.spotifyPlaylists + (id to info)
+            current.value = latest.copy(settings = latest.settings.withOwnedPlaylists(catalog, preferences))
             SpotifyPlaylist(id)
         }
     }

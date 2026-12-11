@@ -170,6 +170,24 @@ internal constructor(
         }
     }
 
+    suspend fun signOut(): Boolean {
+        restoration.join()
+        return lock.withLock {
+            try {
+                write(null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return@withLock false
+            }
+            pending = null
+            pendingSave = false
+            session = null
+            mutableState.value = AuthState()
+            true
+        }
+    }
+
     fun begin(): String? {
         if (
             mutableState.value.restoring ||

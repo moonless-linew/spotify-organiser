@@ -71,7 +71,7 @@ private fun ReviewState.swipe(intent: SwipeCard): ReviewState {
 
 private fun ReviewState.withBinding(direction: Direction, binding: Binding) =
     copy(
-        settings = settings.copy(bindings = settings.bindings + (direction to binding)),
+        settings = settings.copy(bindings = settings.bindings + (direction to binding.copy(autoPlaylist = false))),
         selectedGestures = null,
     )
 

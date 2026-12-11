@@ -1,3 +1,3 @@
 package ru.linew.spotify.organiser.ui.icons
 
-enum class DrawerIcon { Review, Gestures, Playlists }
+enum class DrawerIcon { Review, Gestures, Playlists, ExternalLink, SignOut }

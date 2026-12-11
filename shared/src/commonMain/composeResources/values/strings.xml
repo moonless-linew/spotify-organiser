@@ -25,14 +25,14 @@
     <string name="choose_actions">Select multiple actions</string>
     <string name="apply">Apply</string>
     <string name="cancel">Cancel</string>
-    <string name="undo">Undo</string>
+    <string name="undo">Undo last step</string>
     <string name="remove_selection">Deselect · %1$s</string>
     <string name="shuffling">Shuffling liked songs…</string>
     <string name="no_tracks">No liked songs on Spotify yet.</string>
     <string name="refresh">Refresh</string>
     <string name="guide">Gesture guide</string>
     <string name="progress">Review progress</string>
-    <string name="history">Recent gestures</string>
+    <string name="history">History</string>
     <string name="first_swipe">Swipe a card to start your history.</string>
     <string name="no_gestures">No gestures configured</string>
     <string name="multi_apply">Swipe to select actions. Swipe %1$s to apply.</string>
@@ -47,7 +47,6 @@
     <string name="duplicate">A playlist with this name already exists</string>
     <string name="retry">Try again</string>
     <string name="complete">Review complete</string>
-    <string name="all_reviewed">You’ve reviewed all your songs.</string>
     <string name="undo_last">Bring back the last song</string>
     <string name="restart">Start again</string>
     <string name="story_library">Rediscover your liked songs</string>
@@ -87,4 +86,6 @@
     <string name="save_error">Could not save the playlist. Try again.</string>
     <string name="created_cover_error">Playlist created. Try saving the cover again.</string>
     <string name="write_error">Couldn’t finish syncing this gesture with Spotify.</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_failed">Couldn’t sign out. Try again.</string>
 </resources>

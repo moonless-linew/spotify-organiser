@@ -25,14 +25,14 @@
     <string name="choose_actions">Escolher várias ações</string>
     <string name="apply">Aplicar</string>
     <string name="cancel">Cancelar</string>
-    <string name="undo">Desfazer</string>
+    <string name="undo">Desfazer o último passo</string>
     <string name="remove_selection">Desmarcar · %1$s</string>
     <string name="shuffling">Embaralhando músicas curtidas…</string>
     <string name="no_tracks">Você ainda não tem músicas curtidas no Spotify.</string>
     <string name="refresh">Atualizar</string>
     <string name="guide">Guia de gestos</string>
     <string name="progress">Progresso da revisão</string>
-    <string name="history">Gestos recentes</string>
+    <string name="history">Histórico</string>
     <string name="first_swipe">Deslize um cartão para começar.</string>
     <string name="no_gestures">Nenhum gesto configurado</string>
     <string name="multi_apply">Deslize para escolher ações. Deslize %1$s para aplicar.</string>
@@ -47,7 +47,6 @@
     <string name="duplicate">Esta playlist já existe</string>
     <string name="retry">Tentar novamente</string>
     <string name="complete">Revisão concluída</string>
-    <string name="all_reviewed">Você revisou todas as músicas.</string>
     <string name="undo_last">Voltar à última música</string>
     <string name="restart">Recomeçar</string>
     <string name="story_library">Redescubra suas músicas curtidas</string>
@@ -87,4 +86,6 @@
     <string name="save_error">Não foi possível salvar a playlist.</string>
     <string name="created_cover_error">Playlist criada. Tente salvar a capa novamente.</string>
     <string name="write_error">Não foi possível sincronizar o gesto com o Spotify.</string>
+    <string name="sign_out">Sair</string>
+    <string name="sign_out_failed">Não foi possível sair. Tente novamente.</string>
 </resources>

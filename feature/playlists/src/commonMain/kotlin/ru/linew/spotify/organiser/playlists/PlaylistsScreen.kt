@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +56,7 @@ import ru.linew.spotify.organiser.strings.no_playlists
 import ru.linew.spotify.organiser.strings.save
 import ru.linew.spotify.organiser.strings.text
 import ru.linew.spotify.organiser.ui.components.PlaylistArtwork
+import ru.linew.spotify.organiser.ui.icons.AddIcon
 import ru.linew.spotify.organiser.ui.icons.gestureSymbol
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,12 +73,9 @@ fun PlaylistsScreen(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(300.dp),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(20.dp),
+            contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 88.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            item(
-                span = { GridItemSpan(maxLineSpan) }
-            ) { Row { Button({ edit(null) }) { Text(Res.string.create.text()) } } }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 state.error?.let { Text(it.text()) }
                 if (!state.loading && state.error == null && state.settings.playlistActions.isEmpty()) {
@@ -91,10 +90,19 @@ fun PlaylistsScreen(
             }
         }
     }
-    if (state.hasSpotifyCatalog) {
-        PullToRefreshBox(state.loading, refresh, Modifier.fillMaxSize()) { content() }
-    } else {
-        content()
+    Box(Modifier.fillMaxSize()) {
+        if (state.hasSpotifyCatalog) {
+            PullToRefreshBox(state.loading, refresh, Modifier.fillMaxSize()) { content() }
+        } else {
+            content()
+        }
+        val createLabel = Res.string.new_playlist.text()
+        FloatingActionButton(
+            onClick = { edit(null) },
+            modifier = Modifier.align(
+                Alignment.BottomEnd
+            ).padding(16.dp).semantics { contentDescription = createLabel },
+        ) { AddIcon() }
     }
     if (editor != null) EditPlaylistDialog(state.settings, editor, change, save)
 }
@@ -164,7 +172,7 @@ private fun EditPlaylistDialog(
                 ) {
                     val image = editor.cover ?: settings.artwork(editor.target)
                     if (image == null) {
-                        Text("+", style = MaterialTheme.typography.headlineLarge)
+                        AddIcon()
                     } else {
                         PlaylistArtwork(image, 88.dp)
                     }

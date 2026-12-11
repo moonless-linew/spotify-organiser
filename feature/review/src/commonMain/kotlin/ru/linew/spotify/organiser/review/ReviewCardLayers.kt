@@ -102,9 +102,9 @@ private fun BoxScope.CardChips(
 private fun showSwipeGuide(
     trackId: String,
     waitingForGuide: Boolean,
-    cueRadius: Float,
     drag: () -> Offset,
 ): Boolean {
+    val movementTolerance = with(LocalDensity.current) { 8.dp.toPx() }
     var guideVisible by remember(trackId) { mutableStateOf(false) }
     LaunchedEffect(trackId, waitingForGuide) {
         guideVisible = false
@@ -116,7 +116,7 @@ private fun showSwipeGuide(
                 moved =
                     withTimeoutOrNull(2_500L) {
                         snapshotFlow { drag() }
-                            .first { (it - anchor).getDistance() > cueRadius / 3 }
+                            .first { (it - anchor).getDistance() > movementTolerance }
                     }
             } while (moved != null)
             guideVisible = true
@@ -142,8 +142,8 @@ internal fun BoxScope.ReviewCardLayers(
             Offset.VectorConverter,
             animationSpec = if (pressed) snap() else tween(200),
         )
-    val cueRadius = with(LocalDensity.current) { 24.dp.toPx() }
-    val beyondCue = drag.getDistance() > cueRadius
+    val density = LocalDensity.current
+    val beyondCue = drag.getDistance() >= with(density) { swipeThreshold.toPx() }
     val dragging = pressed && !motion
     val cue = if (beyondCue) shown.settings.nearest(drag.x, drag.y) else null
     val draggingWithCue = dragging && cue != null
@@ -153,9 +153,8 @@ internal fun BoxScope.ReviewCardLayers(
         }
     }
     val guideVisible =
-        showSwipeGuide(track.id, draggingWithCue, cueRadius, readDrag)
-    val chipX by animateFloatAsState((-drag.x / (cueRadius * 3)).coerceIn(-1f, 1f), tween(130))
-    val chipY by animateFloatAsState((-drag.y / (cueRadius * 3)).coerceIn(-1f, 1f), tween(130))
+        showSwipeGuide(track.id, draggingWithCue, readDrag)
+    val chipAlignment = swipeChipAlignment(drag)
     val draft = shown.draft
     val focus by
         animateFloatAsState(
@@ -166,7 +165,7 @@ internal fun BoxScope.ReviewCardLayers(
         CardChips(
             shown,
             cue.takeIf { animation.departure == null },
-            BiasAbsoluteAlignment(chipX, chipY),
+            chipAlignment,
             dragging && beyondCue && cue == null,
         )
     }
@@ -179,4 +178,12 @@ internal fun BoxScope.ReviewCardLayers(
             Modifier.align(Alignment.Center),
         )
     }
+}
+
+@Composable
+private fun swipeChipAlignment(drag: Offset): Alignment {
+    val chipTravel = with(LocalDensity.current) { 72.dp.toPx() }
+    val chipX by animateFloatAsState((-drag.x / chipTravel).coerceIn(-1f, 1f), tween(130))
+    val chipY by animateFloatAsState((-drag.y / chipTravel).coerceIn(-1f, 1f), tween(130))
+    return BiasAbsoluteAlignment(chipX, chipY)
 }

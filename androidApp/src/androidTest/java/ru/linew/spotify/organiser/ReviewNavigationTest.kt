@@ -1,7 +1,14 @@
 package ru.linew.spotify.organiser
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -14,22 +21,28 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import ru.linew.spotify.organiser.review.ReviewScreen
 import ru.linew.spotify.organiser.reviewcore.data.LocalReviewSettings
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.LibraryLoadException
 import ru.linew.spotify.organiser.reviewcore.domain.LikedTracksRepository
 import ru.linew.spotify.organiser.reviewcore.domain.LocalPlaylist
 import ru.linew.spotify.organiser.reviewcore.domain.RemoveLike
+import ru.linew.spotify.organiser.reviewcore.domain.ReviewedCard
+import ru.linew.spotify.organiser.reviewcore.domain.SkipTrack
+import ru.linew.spotify.organiser.reviewcore.domain.SwipeVector
 import ru.linew.spotify.organiser.reviewcore.domain.Track
 import ru.linew.spotify.organiser.reviewcore.domain.TrackPage
 import ru.linew.spotify.organiser.reviewcore.domain.exampleTracks
@@ -47,6 +60,7 @@ import ru.linew.spotify.organiser.strings.guide
 import ru.linew.spotify.organiser.strings.menu
 import ru.linew.spotify.organiser.strings.multi_apply
 import ru.linew.spotify.organiser.strings.name
+import ru.linew.spotify.organiser.strings.new_playlist
 import ru.linew.spotify.organiser.strings.no_gestures
 import ru.linew.spotify.organiser.strings.no_tracks
 import ru.linew.spotify.organiser.strings.north
@@ -91,6 +105,64 @@ class ReviewNavigationTest {
         card().performTouchInput { up() }
     }
 
+    @Test fun wideReviewCentersDeckInPortraitAndLandscape() {
+        val portrait = DpSize(834.dp, 1100.dp)
+        val landscape = DpSize(1194.dp, 760.dp)
+        val viewport = mutableStateOf(portrait)
+        val state = store.state.value
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(viewport.value)) {
+                Box(Modifier.fillMaxSize().testTag("review-viewport")) {
+                    ReviewScreen(state, store::dispatch) {}
+                }
+            }
+        }
+        for (size in listOf(portrait, landscape, DpSize(1500.dp, 560.dp))) {
+            compose.runOnIdle { viewport.value = size }
+            val area = compose.onNodeWithTag("review-viewport").fetchSemanticsNode().boundsInRoot
+            val stack = card().fetchSemanticsNode().boundsInRoot
+            assertEquals("Vertical center at $size", area.center.y, stack.center.y, 2f)
+            if (size.width > size.height) {
+                val pxPerDp = area.width / size.width.value
+                val usableHeight = area.height - 32 * pxPerDp
+                val usableWidth = (area.width - 64 * pxPerDp) * .6f
+                assertTrue(stack.center.x > area.center.x)
+                assertTrue(stack.width > 390 * pxPerDp)
+                assertTrue(stack.width <= usableWidth + 2 && stack.height <= usableHeight + 2)
+                assertTrue(stack.width >= usableWidth - 2 || stack.height >= usableHeight - 2)
+            }
+        }
+    }
+
+    @Test fun historyShowsMoreCompleteActionsWhenHeightIncreases() {
+        val viewport = mutableStateOf(DpSize(1194.dp, 440.dp))
+        val tracks = List(41) { index ->
+            exampleTracks.first().copy(
+                id = "track-$index",
+                title = if (index == 40) "Active" else "History track $index"
+            )
+        }
+        val decision = ReviewedCard(mapOf(SkipTrack to Direction.North), SwipeVector.up)
+        val state = store.state.value.copy(tracks = tracks, history = List(40) { decision })
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(viewport.value)) {
+                Box(Modifier.fillMaxSize().testTag("review-viewport")) { ReviewScreen(state, {}) {} }
+            }
+        }
+        fun visibleRows(): Int {
+            val area = compose.onNodeWithTag("review-viewport").fetchSemanticsNode().boundsInRoot
+            val rows = compose.onAllNodesWithText("History track ", substring = true).fetchSemanticsNodes()
+                .filter { it.boundsInRoot.height > 0f }
+            assertTrue(rows.all { it.boundsInRoot.bottom <= area.bottom })
+            compose.onNodeWithText("History track 39").assertIsDisplayed()
+            return rows.size
+        }
+        val short = visibleRows()
+        compose.runOnIdle { viewport.value = DpSize(1194.dp, 820.dp) }
+        val tall = visibleRows()
+        assertTrue("Expected more history rows in taller window: $short vs $tall", tall > short && tall > 3)
+    }
+
     @Test fun swipeRevealsTheNextCoverBeforeTheFrontCardLeaves() {
         openApp()
         compose.onNodeWithText("Frank Sinatra · 3:30 · Джаз").assertIsDisplayed()
@@ -124,7 +196,9 @@ class ReviewNavigationTest {
         }
         assertTrue(title.getUnclippedBoundsInRoot().left > resting.left)
         compose.onNodeWithText("→ В дороге").assertDoesNotExist()
-        card().performTouchInput { moveBy(Offset(31.dp.toPx(), 0f)) }
+        card().performTouchInput { moveBy(Offset(42.dp.toPx(), 0f)) }
+        compose.onNodeWithText("→ В дороге").assertDoesNotExist()
+        card().performTouchInput { moveBy(Offset(4.dp.toPx(), 0f)) }
         compose.onNodeWithText("→ В дороге").assertIsDisplayed()
         card().performTouchInput { moveBy(Offset(-15.dp.toPx(), 0f)) }
         compose.onNodeWithText("→ В дороге").assertDoesNotExist()
@@ -227,7 +301,7 @@ class ReviewNavigationTest {
     @Test fun newPlaylistCanReplaceSkipAndSurvivesReload() {
         openApp()
         openMenu(label(Res.string.playlists))
-        compose.onNodeWithText(label(Res.string.create)).performClick()
+        compose.onNodeWithContentDescription(label(Res.string.new_playlist)).performClick()
         compose.onNodeWithText(label(Res.string.name)).performTextInput("Soul")
         compose.onNode(hasText(label(Res.string.create)) and hasAnyAncestor(isDialog())).performClick()
         openMenu(label(Res.string.gestures))

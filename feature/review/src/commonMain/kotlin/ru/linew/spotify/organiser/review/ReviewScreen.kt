@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -40,6 +42,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import ru.linew.spotify.organiser.reviewcore.domain.SkipTrack
@@ -172,11 +176,12 @@ private fun ActiveDeck(
                 ReviewCardLayers(shown, animation, pressed) { drag }
             }
         },
-        controls = { textAlign ->
+        controls = { textAlign, available ->
             ReviewControls(
                 shown,
                 motion || state.writing || state.writeFailed,
                 textAlign,
+                available,
                 undo,
                 { applyAction(ApplySelection, Offset(0f, -1f)) },
                 { send(CancelSelection) },
@@ -189,42 +194,29 @@ private fun ActiveDeck(
 private fun ReviewDeckLayout(
     heading: @Composable ColumnScope.() -> Unit,
     deck: @Composable () -> Unit,
-    controls: @Composable ColumnScope.(TextAlign) -> Unit,
+    controls: @Composable (TextAlign, Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val centerDeck = maxWidth >= 600.dp
         if (maxWidth >= 500.dp && maxWidth > maxHeight) {
-            val textHeight =
-                with(LocalDensity.current) {
-                    (
-                        MaterialTheme.typography.headlineSmall.lineHeight.toDp() +
-                            MaterialTheme.typography.bodyLarge.lineHeight.toDp()
-                        ) * 2
-                }
-            val width =
-                minOf(
-                    maxWidth * .40f,
-                    (maxHeight - textHeight - 46.dp).coerceAtLeast(100.dp),
-                    390.dp,
-                )
             Row(
                 Modifier.fillMaxSize().padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                Column(
-                    Modifier.weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = 16.dp)
-                ) {
-                    heading()
-                    Spacer(Modifier.height(20.dp))
-                    controls(TextAlign.Start)
-                }
-                Box(
-                    Modifier.weight(1f).zIndex(1f).fillMaxHeight().padding(top = 16.dp),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    Box(Modifier.width(width).zIndex(1f)) { deck() }
-                }
+                RemainingReviewSpace(
+                    height = this@BoxWithConstraints.maxHeight - 32.dp,
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+                    before = {
+                        Column {
+                            heading()
+                            Spacer(Modifier.height(20.dp))
+                        }
+                    },
+                ) { controls(TextAlign.Start, it) }
+                LandscapeDeck(
+                    Modifier.weight(1.5f).zIndex(1f).fillMaxHeight().padding(vertical = 16.dp),
+                    deck,
+                )
             }
         } else {
             val columnWidth = minOf(maxWidth - 40.dp, 390.dp)
@@ -245,30 +237,42 @@ private fun ReviewDeckLayout(
             val historyHeight = 60.dp + historyRow * 3
             val artworkHeight = maxHeight - headingHeight - historyHeight - caption - 85.dp
             val width = minOf(columnWidth, (artworkHeight * 1.04f + 20.dp).coerceAtLeast(150.dp))
-            Column(
-                Modifier.fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Column(Modifier.width(columnWidth), content = heading)
-                Spacer(Modifier.height(16.dp))
-                // Reserve space for wrapped metadata outside the card surface.
-                Box(
-                    Modifier.width(width)
-                        .heightIn(min = (width - 20.dp) / 1.04f + caption + 33.dp)
-                        .zIndex(1f)
-                ) {
-                    deck()
-                }
-                Spacer(Modifier.height(12.dp))
-                Column(
-                    Modifier.width(columnWidth),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    controls(TextAlign.Center)
-                }
-            }
+            val deckHeight = (width - 20.dp) / 1.04f + caption + 33.dp
+            val headingSpace = if (centerDeck) ((maxHeight - deckHeight) / 2 - 28.dp).coerceAtLeast(0.dp) else 0.dp
+            RemainingReviewSpace(
+                height = maxHeight - 24.dp,
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp)
+                    .wrapContentWidth().width(columnWidth),
+                before = {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.fillMaxWidth().heightIn(min = headingSpace), content = heading)
+                        Spacer(Modifier.height(16.dp))
+                        Box(
+                            Modifier.width(width).heightIn(min = deckHeight).zIndex(1f),
+                            contentAlignment = if (centerDeck) Alignment.Center else Alignment.TopCenter,
+                        ) { deck() }
+                        Spacer(Modifier.height(12.dp))
+                    }
+                },
+            ) { controls(TextAlign.Center, it) }
+        }
+    }
+}
+
+@Composable
+private fun LandscapeDeck(modifier: Modifier, deck: @Composable () -> Unit) {
+    Layout(content = deck, modifier = modifier) { measurables, constraints ->
+        val stack = measurables.single()
+        var low = 0
+        var high = constraints.maxWidth
+        // Include the real text and artwork height when fitting the stack into its column.
+        while (low < high) {
+            val width = (low + high + 1) / 2
+            if (stack.minIntrinsicHeight(width) <= constraints.maxHeight) low = width else high = width - 1
+        }
+        val card = stack.measure(Constraints.fixedWidth(low))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            card.placeRelative((constraints.maxWidth - card.width) / 2, (constraints.maxHeight - card.height) / 2)
         }
     }
 }
@@ -320,6 +324,7 @@ private fun ReviewControls(
     shown: ReviewState,
     motion: Boolean,
     textAlign: TextAlign,
+    available: Dp,
     undo: () -> Unit,
     apply: () -> Unit,
     cancel: () -> Unit,
@@ -330,24 +335,38 @@ private fun ReviewControls(
             .filterValues { it.enabled && it.action == SkipTrack }
             .keys
             .joinToString(" ") { gestureSymbol(it.ordinal) }
-    if (draft != null) {
-        val hint =
-            if (applyArrows.isEmpty()) {
-                Res.string.multi_button.text()
-            } else {
-                Res.string.multi_apply.text(applyArrows)
+    RemainingReviewSpace(
+        height = available,
+        modifier = Modifier.fillMaxWidth(),
+        before = {
+            if (draft != null) {
+                val hint = if (applyArrows.isEmpty()) {
+                    Res.string.multi_button.text()
+                } else {
+                    Res.string.multi_apply.text(applyArrows)
+                }
+                Text(hint, Modifier.fillMaxWidth(), textAlign = textAlign, style = MaterialTheme.typography.bodyMedium)
             }
-        Text(hint, textAlign = textAlign, style = MaterialTheme.typography.bodyMedium)
-    }
-    RecentGestures(shown, !motion, undo)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (draft != null) {
-            if (applyArrows.isEmpty()) {
-                Button(apply, enabled = draft.isNotEmpty()) { Text(Res.string.apply.text()) }
+        },
+        after = {
+            if (draft != null) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (textAlign == TextAlign.Center) {
+                        Arrangement.Center
+                    } else {
+                        Arrangement.Start
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (applyArrows.isEmpty()) {
+                        Button(apply, enabled = draft.isNotEmpty()) { Text(Res.string.apply.text()) }
+                    }
+                    TextButton(cancel) { Text(Res.string.cancel.text()) }
+                }
             }
-            TextButton(cancel) { Text(Res.string.cancel.text()) }
-        }
-    }
+        },
+    ) { RecentGestures(shown, !motion, undo, it) }
 }
 
 @Composable

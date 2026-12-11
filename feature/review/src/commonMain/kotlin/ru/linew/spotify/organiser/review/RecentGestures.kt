@@ -18,7 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ru.linew.spotify.organiser.reviewcore.domain.label
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewState
@@ -31,17 +35,18 @@ import ru.linew.spotify.organiser.ui.components.UndoButton
 import ru.linew.spotify.organiser.ui.icons.GestureArrow
 
 @Composable
-internal fun RecentGestures(state: ReviewState, canUndo: Boolean, undo: () -> Unit) {
+internal fun RecentGestures(state: ReviewState, canUndo: Boolean, undo: () -> Unit, available: Dp) {
     val count = state.history.size
     val recent = remember(state.history, state.tracks) {
         state.history.indices.reversed().asSequence().flatMap { index ->
             state.history[index].gestures.entries.toList().asReversed().asSequence().map {
                 Triple(state.tracks[index].title, it.key, it.value)
             }
-        }.take(3).toList()
+        }
     }
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+        val bounds = if (count == 0) Modifier else Modifier.heightIn(max = available.coerceAtLeast(60.dp))
+        Column(bounds.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -58,26 +63,53 @@ internal fun RecentGestures(state: ReviewState, canUndo: Boolean, undo: () -> Un
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            for ((track, action, direction) in recent) {
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-                        direction?.let { GestureArrow(it.ordinal * 45f) }
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            track,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            state.settings.label(action).text(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+            if (count > 0) {
+                FittingHistoryRows(recent) { (track, action, direction) ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                            direction?.let { GestureArrow(it.ordinal * 45f) }
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                track,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                state.settings.label(action).text(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> FittingHistoryRows(items: Sequence<T>, row: @Composable (T) -> Unit) {
+    SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
+        val natural = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val visible = mutableListOf<Placeable>()
+        var height = 0
+        for ((index, item) in items.withIndex()) {
+            val measured = subcompose(index) { row(item) }.single().measure(natural)
+            if (measured.height > constraints.maxHeight - height) break
+            visible.add(measured)
+            height += measured.height
+        }
+        layout(constraints.maxWidth, height) {
+            var y = 0
+            for (item in visible) {
+                item.placeRelative(0, y)
+                y += item.height
             }
         }
     }

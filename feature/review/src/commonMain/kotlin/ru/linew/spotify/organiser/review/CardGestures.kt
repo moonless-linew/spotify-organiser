@@ -10,6 +10,8 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 
+internal val swipeThreshold = 48.dp
+
 private const val HOLD_MILLIS = 480L
 
 internal fun Modifier.cardGestures(
@@ -51,7 +53,7 @@ private suspend fun AwaitPointerEventScope.trackStroke(
     multi: Boolean,
     callbacks: CardGestureCallbacks,
 ) {
-    val threshold = 48.dp.toPx()
+    val threshold = swipeThreshold.toPx()
     val centerRadius = 16.dp.toPx()
     var change: PointerInputChange? = first
     var lastStroke: Offset? = null

@@ -18,14 +18,11 @@ data class ReviewState(
     val playlistsLoading: Boolean = false,
     val playlistsError: UiText? = null,
     val writing: Boolean = false,
+    val undoing: Boolean = false,
     val writeFailed: Boolean = false,
     val loadError: UiText? = null
 ) {
     val draft get() = selectedGestures?.keys
-    val track get() = tracks.getOrNull(history.size)
-    val requestedOffset get() = nextOffset?.takeIf {
-        loadError == null && tracks.size - history.size <= PREFETCH_REMAINING
-    }
+    val track get() = if (nextOffset == null) tracks.getOrNull(history.size) else null
+    val requestedOffset get() = nextOffset?.takeIf { loadError == null }
 }
-
-private const val PREFETCH_REMAINING = 3

@@ -7,13 +7,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DrawerValue
@@ -120,9 +124,11 @@ private fun ReviewNavigation(store: ReviewStore, signOut: (suspend () -> Boolean
         }
     }) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.safeDrawingPadding()) {
+            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))) {
                 Row(
-                    Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp),
+                    Modifier.windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                    ).fillMaxWidth().height(58.dp).padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton({
@@ -140,7 +146,9 @@ private fun ReviewNavigation(store: ReviewStore, signOut: (suspend () -> Boolean
                     )
                 }
                 HorizontalDivider()
-                ReviewDestinations(store, nav)
+                Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+                    ReviewDestinations(store, nav)
+                }
             }
         }
     }
@@ -175,7 +183,7 @@ private fun ReviewDrawer(
                 current == destination
             ) { navigate(destination) }
         }
-        HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
         DrawerItem("GitHub", DrawerIcon.ExternalLink, open) {
             uriHandler.openUri("https://github.com/moonless-linew/spotify-organiser")
             close()
@@ -245,7 +253,11 @@ private fun ReviewDestinations(store: ReviewStore, nav: androidx.navigation.NavH
             val state by model.state.collectAsStateWithLifecycle()
             ReviewScreen(state, model::dispatch) { animateUndo ->
                 val completion = viewModel { CompletionViewModel(store) }
-                CompletionScreen({ animateUndo(completion::undo) }, completion::restart)
+                CompletionScreen(
+                    { animateUndo(completion::undo) },
+                    completion::restart,
+                    !state.writing && !state.writeFailed
+                )
             }
         }
         composable(Destination.Playlists.name) {

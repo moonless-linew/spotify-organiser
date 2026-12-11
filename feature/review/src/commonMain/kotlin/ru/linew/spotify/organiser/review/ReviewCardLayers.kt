@@ -20,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAbsoluteAlignment
 import androidx.compose.ui.Modifier
@@ -31,8 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.delay
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.SkipTrack
 import ru.linew.spotify.organiser.reviewcore.domain.label
@@ -101,28 +99,17 @@ private fun BoxScope.CardChips(
 @Composable
 private fun showSwipeGuide(
     trackId: String,
-    waitingForGuide: Boolean,
-    drag: () -> Offset,
+    dragging: Boolean,
+    hasCue: Boolean,
 ): Boolean {
-    val movementTolerance = with(LocalDensity.current) { 8.dp.toPx() }
-    var guideVisible by remember(trackId) { mutableStateOf(false) }
-    LaunchedEffect(trackId, waitingForGuide) {
-        guideVisible = false
-        if (waitingForGuide) {
-            // Ignore finger jitter. A deliberate movement restarts the dwell timer.
-            var moved: Offset?
-            do {
-                val anchor = drag()
-                moved =
-                    withTimeoutOrNull(2_500L) {
-                        snapshotFlow { drag() }
-                            .first { (it - anchor).getDistance() > movementTolerance }
-                    }
-            } while (moved != null)
-            guideVisible = true
+    var visible by remember(trackId, dragging) { mutableStateOf(false) }
+    LaunchedEffect(trackId, dragging, hasCue) {
+        if (dragging && hasCue && !visible) {
+            delay(1_000L)
+            visible = true
         }
     }
-    return guideVisible && waitingForGuide
+    return visible
 }
 
 @Composable
@@ -130,6 +117,7 @@ internal fun BoxScope.ReviewCardLayers(
     shown: ReviewState,
     animation: DeckMotion,
     pressed: Boolean,
+    compact: Boolean,
     readDrag: () -> Offset
 ) {
     val motion = animation.active
@@ -153,7 +141,7 @@ internal fun BoxScope.ReviewCardLayers(
         }
     }
     val guideVisible =
-        showSwipeGuide(track.id, draggingWithCue, readDrag)
+        showSwipeGuide(track.id, dragging, cue != null)
     val chipAlignment = swipeChipAlignment(drag)
     val draft = shown.draft
     val focus by
@@ -161,7 +149,7 @@ internal fun BoxScope.ReviewCardLayers(
             targetValue = if (pressed || draft != null || motion) 1f else 0f,
             animationSpec = tween(100),
         )
-    TrackStack(shown, animation, focus, dragOffset) {
+    TrackStack(shown, animation, focus, dragOffset, compact) {
         CardChips(
             shown,
             cue.takeIf { animation.departure == null },
@@ -169,14 +157,10 @@ internal fun BoxScope.ReviewCardLayers(
             dragging && beyondCue && cue == null,
         )
     }
-    if (guideVisible && cue != null) {
-        SwipeGuide(
-            shown.settings,
-            cue,
-            drag,
-            draft != null,
-            Modifier.align(Alignment.Center),
-        )
+    if (guideVisible) {
+        Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+            SwipeGuide(shown.settings, cue, drag, draft != null, Modifier)
+        }
     }
 }
 

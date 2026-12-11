@@ -52,3 +52,25 @@ private suspend fun ReviewWriter.updateMembership(
         else -> Unit
     }
 }
+
+/** New swipes can append decisions while the current Spotify request is suspended. */
+internal suspend fun ReviewWriter.drainQueue(
+    decisions: MutableMap<String, ReviewedCard>,
+    checkpoint: () -> Unit,
+    save: () -> Unit,
+) {
+    // Persist local-only gestures again if the previous save failed.
+    if (decisions.values.none { it.needsSync }) save()
+    while (true) {
+        val change = decisions.values.firstOrNull { it.needsSync } ?: break
+        val id = requireNotNull(change.track).id
+        val completed = sync(change, checkpoint) { updated ->
+            checkpoint()
+            decisions[id] = updated
+            save()
+        }
+        checkpoint()
+        if (change.undoing) decisions.remove(id) else decisions[id] = completed
+        save()
+    }
+}

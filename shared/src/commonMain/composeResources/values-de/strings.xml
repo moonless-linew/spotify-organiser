@@ -27,6 +27,7 @@
     <string name="cancel">Abbrechen</string>
     <string name="undo">Letzten Schritt rückgängig machen</string>
     <string name="remove_selection">Abwählen · %1$s</string>
+    <string name="import_progress">Lieblingssongs importieren · %1$s / %2$s</string>
     <string name="shuffling">Lieblingssongs werden gemischt…</string>
     <string name="no_tracks">Du hast noch keine Lieblingssongs auf Spotify.</string>
     <string name="refresh">Aktualisieren</string>

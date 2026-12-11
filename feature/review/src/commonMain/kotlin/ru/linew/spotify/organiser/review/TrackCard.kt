@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,6 +65,7 @@ internal fun TrackCard(
     track: Track,
     modifier: Modifier,
     contentEffect: Modifier,
+    compact: Boolean,
     overlay: @Composable BoxScope.() -> Unit
 ) {
     val context = LocalPlatformContext.current
@@ -88,8 +90,8 @@ internal fun TrackCard(
         contentColor = cardTextColor(background),
         shadowElevation = 4.dp
     ) {
-        Column(contentEffect.padding(10.dp)) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1.04f).clip(RoundedCornerShape(14.dp))) {
+        val artwork: @Composable (Modifier) -> Unit = { artworkModifier ->
+            Box(artworkModifier.aspectRatio(1.04f).clip(RoundedCornerShape(14.dp))) {
                 if (image == null) MusicNoteIcon(Modifier.align(Alignment.Center).size(40.dp))
                 AsyncImage(
                     model = request,
@@ -100,21 +102,34 @@ internal fun TrackCard(
                 )
                 overlay()
             }
+        }
+        val caption: @Composable () -> Unit = {
             Text(
                 track.title,
                 Modifier.padding(start = 6.dp, top = 8.dp),
-                style = MaterialTheme.typography.headlineSmall,
+                style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                maxLines = 3,
+                maxLines = if (compact) 2 else 3,
                 overflow = TextOverflow.Ellipsis
             )
             val details = listOfNotNull(track.artist, track.duration, track.genre?.takeIf { it.isNotBlank() })
             Text(
                 details.filter(String::isNotBlank).joinToString(" · "),
                 Modifier.padding(start = 6.dp, bottom = 5.dp),
-                maxLines = 3,
+                maxLines = if (compact) 2 else 3,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+        if (compact) {
+            Row(contentEffect.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                artwork(Modifier.fillMaxWidth(.43f))
+                Column(Modifier.weight(1f).padding(start = 6.dp)) { caption() }
+            }
+        } else {
+            Column(contentEffect.padding(10.dp)) {
+                artwork(Modifier.fillMaxWidth())
+                caption()
+            }
         }
     }
 }

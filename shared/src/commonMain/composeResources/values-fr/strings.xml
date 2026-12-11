@@ -27,6 +27,7 @@
     <string name="cancel">Annuler</string>
     <string name="undo">Annuler la dernière étape</string>
     <string name="remove_selection">Désélectionner · %1$s</string>
+    <string name="import_progress">Import des titres likés · %1$s / %2$s</string>
     <string name="shuffling">Mélange des titres likés…</string>
     <string name="no_tracks">Tu n’as pas encore de titres likés sur Spotify.</string>
     <string name="refresh">Actualiser</string>

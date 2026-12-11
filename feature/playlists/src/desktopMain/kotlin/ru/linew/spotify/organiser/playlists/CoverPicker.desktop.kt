@@ -74,6 +74,8 @@ private class CoverWindow {
     }
 }
 
+internal actual val supportsCoverCamera = true
+
 @Composable
 internal actual fun rememberCoverPicker(onImage: (ByteArray) -> Unit, onError: () -> Unit): (camera: Boolean) -> Unit {
     val scope = rememberCoroutineScope()

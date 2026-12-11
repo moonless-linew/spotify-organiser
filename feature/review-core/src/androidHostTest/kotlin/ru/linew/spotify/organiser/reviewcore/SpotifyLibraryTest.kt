@@ -204,7 +204,7 @@ class SpotifyLibraryTest {
                         request.url.toString().substringBefore('?'),
                     )
                     assertEquals(HttpMethod.Get, request.method)
-                    assertEquals("15", request.url.parameters["limit"])
+                    assertEquals("50", request.url.parameters["limit"])
                     assertEquals("Bearer test-token", request.headers[HttpHeaders.Authorization])
                     offsets += request.url.parameters["offset"]!!.toInt()
                     when (offsets.size) {
@@ -232,7 +232,8 @@ class SpotifyLibraryTest {
             val store = ReviewStore(preferences, SpotifyLikedTracks(SpotifyLibraryApi(client)))
             assertNull(store.state.value.track)
             store.loadPage(store.state.value.requestedOffset!!)
-            assertEquals("a", store.state.value.track?.id)
+            assertNull(store.state.value.track)
+            assertEquals(1, store.state.value.tracks.size)
             store.loadPage(store.state.value.requestedOffset!!)
             assertNotNull(store.state.value.loadError)
             assertNull(store.state.value.requestedOffset)

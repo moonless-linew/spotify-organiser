@@ -3,9 +3,8 @@ package ru.linew.spotify.organiser.reviewcore.data
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
-import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
@@ -28,7 +27,10 @@ class LocalReviewHistory(
     private val read: (String) -> String?,
     private val write: (String, String) -> Unit,
 ) : ReviewHistoryRepository {
+    private var encoded = emptyMap<String, Pair<ReviewedCard, String>>()
+
     override fun load(account: String): Map<String, ReviewedCard> {
+        encoded = emptyMap()
         val raw = read(account) ?: return emptyMap()
         return Json.parseToJsonElement(raw).jsonArray.associate { row ->
             val record = row.jsonObject
@@ -65,35 +67,36 @@ class LocalReviewHistory(
     }
 
     override fun save(account: String, decisions: Map<String, ReviewedCard>) {
-        write(
-            account,
-            buildJsonArray {
-                for ((id, card) in decisions) addJsonObject {
-                    put("id", id)
-                    put("x", card.exit.x)
-                    put("y", card.exit.y)
-                    card.track?.let { track ->
-                        putJsonObject("track") {
-                            put("title", track.title)
-                            put("artist", track.artist)
-                            put("duration", track.duration)
-                            put("cover", track.coverUrl)
-                            put("genre", track.genre)
-                            put("sampleCover", track.sampleCover)
-                        }
-                    }
-                    put("pending", card.pending)
-                    put("undoing", card.undoing)
-                    putJsonObject("changes") { card.changes.forEach { (action, changed) -> put(key(action), changed) } }
-                    val gestures = card.gestures.mapKeys { key(it.key) }
-                    putJsonArray("actions") { gestures.keys.forEach { add(it) } }
-                    putJsonObject("gestures") {
-                        gestures.forEach { (key, direction) -> direction?.let { put(key, it.name) } }
-                    }
-                }
-            }.toString()
-        )
+        val rows = decisions.mapValues { (id, card) ->
+            encoded[id]?.takeIf { it.first == card } ?: (card to encode(id, card))
+        }
+        write(account, rows.values.joinToString(separator = ",", prefix = "[", postfix = "]") { it.second })
+        encoded = rows
     }
+
+    private fun encode(id: String, card: ReviewedCard) = buildJsonObject {
+        put("id", id)
+        put("x", card.exit.x)
+        put("y", card.exit.y)
+        card.track?.let { track ->
+            putJsonObject("track") {
+                put("title", track.title)
+                put("artist", track.artist)
+                put("duration", track.duration)
+                put("cover", track.coverUrl)
+                put("genre", track.genre)
+                put("sampleCover", track.sampleCover)
+            }
+        }
+        put("pending", card.pending)
+        put("undoing", card.undoing)
+        putJsonObject("changes") { card.changes.forEach { (action, changed) -> put(key(action), changed) } }
+        val gestures = card.gestures.mapKeys { key(it.key) }
+        putJsonArray("actions") { gestures.keys.forEach { add(it) } }
+        putJsonObject("gestures") {
+            gestures.forEach { (key, direction) -> direction?.let { put(key, it.name) } }
+        }
+    }.toString()
 
     private fun key(action: ru.linew.spotify.organiser.reviewcore.domain.Action) = when (action) {
         SkipTrack -> "skip"

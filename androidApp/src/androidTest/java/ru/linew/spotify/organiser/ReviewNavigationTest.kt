@@ -33,6 +33,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -61,6 +62,7 @@ import ru.linew.spotify.organiser.strings.complete
 import ru.linew.spotify.organiser.strings.create
 import ru.linew.spotify.organiser.strings.gestures
 import ru.linew.spotify.organiser.strings.guide
+import ru.linew.spotify.organiser.strings.import_progress
 import ru.linew.spotify.organiser.strings.menu
 import ru.linew.spotify.organiser.strings.multi_apply
 import ru.linew.spotify.organiser.strings.name
@@ -138,6 +140,22 @@ class ReviewNavigationTest {
                 assertTrue(stack.width >= usableWidth - 2 || stack.height >= usableHeight - 2)
             }
         }
+    }
+
+    @Test fun shortPhoneLandscapeKeepsTheCoverAndTitleSideBySide() {
+        val state = store.state.value.copy(tracks = listOf(exampleTracks.first().copy(title = "Дождь")))
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(800.dp, 278.dp))) {
+                Box(Modifier.fillMaxSize().testTag("review-viewport")) { ReviewScreen(state, {}) {} }
+            }
+        }
+        val area = compose.onNodeWithTag("review-viewport").fetchSemanticsNode().boundsInRoot
+        val stack = card().fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithText("Дождь").fetchSemanticsNode().boundsInRoot
+        assertTrue(stack.width > stack.height)
+        assertTrue(stack.width > area.width * .35f)
+        assertTrue(title.left > stack.left + stack.width * .4f)
+        assertEquals(area.center.y, stack.center.y, 2f)
     }
 
     @Test fun historyShowsMoreCompleteActionsWhenHeightIncreases() {
@@ -224,11 +242,17 @@ class ReviewNavigationTest {
             down(center)
             moveBy(Offset(72.dp.toPx(), 0f))
         }
-        compose.mainClock.advanceTimeBy(2000)
+        compose.mainClock.advanceTimeBy(800)
         compose.onNodeWithContentDescription(label(Res.string.guide)).assertDoesNotExist()
-        compose.mainClock.advanceTimeBy(700)
+        compose.mainClock.advanceTimeBy(300)
         compose.onNodeWithContentDescription(label(Res.string.guide)).assertIsDisplayed()
-        card().performTouchInput { up() }
+        card().performTouchInput { moveTo(center) }
+        compose.mainClock.advanceTimeBy(64)
+        compose.onNodeWithContentDescription(label(Res.string.guide)).assertIsDisplayed()
+        card().performTouchInput {
+            moveBy(Offset(72.dp.toPx(), 0f))
+            up()
+        }
         compose.mainClock.autoAdvance = true
         compose.onNodeWithContentDescription(label(Res.string.guide)).assertDoesNotExist()
         compose.onNodeWithText("1 / 2").assertIsDisplayed()
@@ -254,6 +278,20 @@ class ReviewNavigationTest {
         compose.onNodeWithText(label(Res.string.undo)).performClick()
         compose.onNodeWithText("Mood Indigo").assertIsDisplayed()
         compose.onNodeWithText("0 / 2").assertIsDisplayed()
+    }
+
+    @Test fun importShowsProgressUntilTheLastPageArrives() {
+        val lastPage = CompletableDeferred<TrackPage>()
+        val library = LikedTracksRepository { offset ->
+            if (offset == 0) TrackPage(exampleTracks.take(1), 2, 1) else lastPage.await()
+        }
+        val live = ReviewStore(preferences, library)
+        compose.setContent { SignedInReview(live) }
+        compose.onNodeWithText(label(Res.string.import_progress, "1", "2")).assertIsDisplayed()
+        card().assertDoesNotExist()
+        lastPage.complete(TrackPage(exampleTracks.takeLast(1), 2, null))
+        compose.onNodeWithText("0 / 2").assertIsDisplayed()
+        card().assertIsDisplayed()
     }
 
     @Test fun signedInDeckLoadsTheLibraryAfterAnEmptyResponseAndARecoverableError() {

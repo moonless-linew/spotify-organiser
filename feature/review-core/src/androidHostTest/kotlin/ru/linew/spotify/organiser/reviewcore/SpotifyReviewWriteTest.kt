@@ -6,6 +6,9 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import ru.linew.spotify.organiser.network.SpotifyLibraryApi
 import ru.linew.spotify.organiser.network.spotifyWebClient
@@ -94,7 +97,8 @@ class SpotifyReviewWriteTest {
             for (dir in listOf(Direction.East, Direction.West, Direction.South)) original.perform(SwipeCard(dir))
             original.perform(ApplySelection)
             assertTrue(original.state.value.writeFailed)
-            assertEquals(track, original.state.value.track)
+            assertEquals(null, original.state.value.track)
+            assertEquals(1, original.state.value.history.size)
             assertEquals(listOf("POST new"), writes)
             val restored = store()
             restored.loadPage(0)
@@ -112,7 +116,7 @@ class SpotifyReviewWriteTest {
     }
 
     @Test
-    fun firstPageAppearsBeforePrefetchAndKeepsItsOrderWhenNextPageArrives() = runTest {
+    fun collectionStaysInImportUntilEveryPageIsAvailable() = runTest {
         val first = (1..15).map { exampleTracks.first().copy(id = it.toString()) }
         val store = ReviewStore(
             LocalReviewSettings({ null }, {}),
@@ -125,14 +129,52 @@ class SpotifyReviewWriteTest {
             }
         )
         store.loadPage(0)
-        val order = store.state.value.tracks
-        assertEquals(first.toSet(), order.toSet())
-        assertEquals(null, store.state.value.requestedOffset)
-        repeat(12) { store.perform(SwipeCard(Direction.North)) }
+        assertEquals(first, store.state.value.tracks)
+        assertEquals(null, store.state.value.track)
         assertEquals(15, store.state.value.requestedOffset)
         store.loadPage(15)
-        assertEquals(order, store.state.value.tracks.take(15))
+        assertEquals((1..16).map(Int::toString).toSet(), store.state.value.tracks.map { it.id }.toSet())
         assertEquals(16, store.state.value.total)
-        assertEquals(12, store.state.value.history.size)
+        assertEquals(0, store.state.value.history.size)
+    }
+
+    @Test
+    fun queuedSwipesAdvanceWhileTheFirstSpotifyRequestIsSuspended() = runTest {
+        val sending = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val requests = mutableListOf<String>()
+        val raw = HttpClient(
+            MockEngine { request ->
+                requests += requireNotNull(request.url.parameters["uris"])
+                sending.complete(Unit)
+                release.await()
+                respond("")
+            }
+        )
+        val client = raw.spotifyWebClient { "fixture" }
+        try {
+            val meta = SpotifyLibraryMetadata(SpotifyLibraryApi(client))
+            val tracks = exampleTracks.mapIndexed { index, track -> track.copy(id = "track$index") }
+            val store = ReviewStore(
+                LocalReviewSettings({ null }, {}),
+                initialTracks = tracks,
+                writer = meta,
+            )
+            val first = launch(start = CoroutineStart.UNDISPATCHED) { store.perform(SwipeCard(Direction.South)) }
+            sending.await()
+            assertEquals(tracks.last(), store.state.value.track)
+            store.perform(SwipeCard(Direction.South))
+            assertEquals(2, store.state.value.history.size)
+            assertEquals(null, store.state.value.track)
+            release.complete(Unit)
+            first.join()
+            assertEquals(tracks.map { "spotify:track:" + it.id }, requests)
+            assertFalse(store.state.value.writeFailed)
+            assertFalse(store.state.value.writing)
+        } finally {
+            release.complete(Unit)
+            client.close()
+            raw.close()
+        }
     }
 }

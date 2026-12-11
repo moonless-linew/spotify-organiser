@@ -49,6 +49,8 @@ private external fun pickCover(html: String, camera: Boolean, done: (String) -> 
 )
 private external fun pickFile(done: (String) -> Unit)
 
+internal actual val supportsCoverCamera = true
+
 @Composable
 internal actual fun rememberCoverPicker(onImage: (ByteArray) -> Unit, onError: () -> Unit): (camera: Boolean) -> Unit {
     val html = produceState("") { value = Res.readBytes("files/cover.html").decodeToString() }

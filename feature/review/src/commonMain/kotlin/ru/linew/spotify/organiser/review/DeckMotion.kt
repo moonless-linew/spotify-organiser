@@ -15,7 +15,7 @@ import ru.linew.spotify.organiser.reviewcore.presentation.ReviewIntent
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewState
 import ru.linew.spotify.organiser.reviewcore.presentation.SwipeCard
 
-private const val FLIGHT_MILLIS = 230
+private const val FLIGHT_MILLIS = 160
 
 internal class DeckMotion {
     var departure by mutableStateOf<Departure?>(null)

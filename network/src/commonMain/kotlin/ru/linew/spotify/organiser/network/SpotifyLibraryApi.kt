@@ -29,7 +29,6 @@ import kotlinx.serialization.json.put
 import kotlin.io.encoding.Base64
 
 private const val MAX_COVER_BASE64_BYTES = 256 * 1024
-private const val TRACK_PAGE_SIZE = 15
 internal const val PAGE_SIZE = 50
 
 class SpotifyLibraryApi(private val client: HttpClient) {
@@ -134,7 +133,7 @@ class SpotifyLibraryApi(private val client: HttpClient) {
         }
 
     suspend fun savedTracks(offset: Int): SavedTracksPage {
-        val page = get("me/tracks", offset, TRACK_PAGE_SIZE)
+        val page = get("me/tracks", offset)
         val tracks =
             page.getValue("items").jsonArray.mapNotNull { item ->
                 val track =

@@ -62,6 +62,7 @@ import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.apply
 import ru.linew.spotify.organiser.strings.cancel
 import ru.linew.spotify.organiser.strings.choose_actions
+import ru.linew.spotify.organiser.strings.import_progress
 import ru.linew.spotify.organiser.strings.liked
 import ru.linew.spotify.organiser.strings.multi_apply
 import ru.linew.spotify.organiser.strings.multi_button
@@ -82,7 +83,6 @@ fun ReviewScreen(
     completed: @Composable (animateUndo: (() -> Unit) -> Unit) -> Unit,
 ) {
     Column {
-        if (state.writing) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (state.writeFailed && !state.writing) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(Res.string.write_error.text(), Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
@@ -132,7 +132,7 @@ private fun ActiveDeck(
     val latest by rememberUpdatedState(state)
     val applyAction by
         rememberUpdatedState<(ReviewIntent, Offset) -> Boolean> { intent, delta ->
-            if (animation.active || latest.writing || latest.writeFailed) {
+            if (animation.active || latest.undoing || latest.writeFailed) {
                 false
             } else {
                 animation.apply(latest, intent, delta, drag, haptics).also { send(intent) }
@@ -140,7 +140,7 @@ private fun ActiveDeck(
         }
     val hold by rememberUpdatedState {
         val enabled =
-            !motion && !latest.writing && !latest.writeFailed &&
+            !motion && !latest.undoing && !latest.writeFailed &&
                 latest.settings.bindings.values.any {
                     it.enabled && latest.settings.available(it.action)
                 }
@@ -152,7 +152,7 @@ private fun ActiveDeck(
     }
     ReviewDeckLayout(
         heading = { ReviewHeading(state) },
-        deck = {
+        deck = { compact ->
             val accessibilityActions = accessibilityActions(shown, hold, applyAction)
             Box(
                 Modifier.fillMaxWidth()
@@ -173,13 +173,13 @@ private fun ActiveDeck(
                         ),
                     )
             ) {
-                ReviewCardLayers(shown, animation, pressed) { drag }
+                ReviewCardLayers(shown, animation, pressed, compact) { drag }
             }
         },
         controls = { textAlign, available ->
             ReviewControls(
                 shown,
-                motion || state.writing || state.writeFailed,
+                motion || state.undoing || state.writeFailed,
                 textAlign,
                 available,
                 undo,
@@ -193,7 +193,7 @@ private fun ActiveDeck(
 @Composable
 private fun ReviewDeckLayout(
     heading: @Composable ColumnScope.() -> Unit,
-    deck: @Composable () -> Unit,
+    deck: @Composable (Boolean) -> Unit,
     controls: @Composable (TextAlign, Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -214,7 +214,13 @@ private fun ReviewDeckLayout(
                     },
                 ) { controls(TextAlign.Start, it) }
                 Box(Modifier.weight(1.5f).zIndex(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    LandscapeDeck(Modifier.fillMaxSize(.8f), deck)
+                    if (this@BoxWithConstraints.maxHeight < 380.dp) {
+                        BoxWithConstraints(Modifier.fillMaxSize(.86f), contentAlignment = Alignment.Center) {
+                            Box(Modifier.width(minOf(maxWidth, maxHeight * 1.9f))) { deck(true) }
+                        }
+                    } else {
+                        LandscapeDeck(Modifier.fillMaxSize(.8f)) { deck(false) }
+                    }
                 }
             }
         } else {
@@ -249,7 +255,7 @@ private fun ReviewDeckLayout(
                         Box(
                             Modifier.width(width).heightIn(min = deckHeight).zIndex(1f),
                             contentAlignment = if (centerDeck) Alignment.Center else Alignment.TopCenter,
-                        ) { deck() }
+                        ) { deck(false) }
                         Spacer(Modifier.height(12.dp))
                     }
                 },
@@ -286,7 +292,12 @@ private fun EmptyDeck(shown: ReviewState, send: (ReviewIntent) -> Unit, undo: ()
         if (shown.loadError == null && shown.nextOffset != null) {
             ShuffleLoadingCards()
             Spacer(Modifier.height(12.dp))
-            Text(Res.string.shuffling.text())
+            if (shown.total > 0) {
+                Text(Res.string.import_progress.text(shown.tracks.size.toString(), shown.total.toString()))
+                LinearProgressIndicator(progress = { (shown.tracks.size.toFloat() / shown.total).coerceIn(0f, 1f) })
+            } else {
+                Text(Res.string.shuffling.text())
+            }
         } else {
             Text(
                 shown.loadError?.text() ?: Res.string.no_tracks.text(),
@@ -365,7 +376,7 @@ private fun ReviewControls(
                 }
             }
         },
-    ) { RecentGestures(shown, !motion, undo, it) }
+    ) { RecentGestures(shown, !motion && !shown.writing, undo, it) }
 }
 
 @Composable

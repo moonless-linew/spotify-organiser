@@ -77,7 +77,7 @@ private fun sectors(settings: ReviewSettings): List<Sector> {
 @Composable
 internal fun SwipeGuide(
     settings: ReviewSettings,
-    cue: Direction,
+    cue: Direction?,
     drag: Offset,
     selecting: Boolean,
     modifier: Modifier,
@@ -111,7 +111,7 @@ internal fun SwipeGuide(
                 }
             }
             drawCircle(colors.outline, size.width / 2, style = Stroke(2.dp.toPx()))
-            val marker = drag / drag.getDistance() * (size.width * .13f)
+            val marker = if (cue == null) Offset.Zero else drag / drag.getDistance() * (size.width * .13f)
             drawLine(colors.primary, center, center + marker, 2.dp.toPx())
             drawCircle(colors.primary, 3.5.dp.toPx(), center + marker)
         }

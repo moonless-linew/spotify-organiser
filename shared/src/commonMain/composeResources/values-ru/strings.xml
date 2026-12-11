@@ -27,6 +27,7 @@
     <string name="cancel">Отмена</string>
     <string name="undo">Отменить последний шаг</string>
     <string name="remove_selection">Снять · %1$s</string>
+    <string name="import_progress">Импорт любимых треков · %1$s / %2$s</string>
     <string name="shuffling">Перемешиваем любимые треки…</string>
     <string name="no_tracks">В Spotify пока нет любимых треков.</string>
     <string name="refresh">Обновить</string>

@@ -27,6 +27,7 @@
     <string name="cancel">Cancelar</string>
     <string name="undo">Desfazer o último passo</string>
     <string name="remove_selection">Desmarcar · %1$s</string>
+    <string name="import_progress">Importando músicas favoritas · %1$s / %2$s</string>
     <string name="shuffling">Embaralhando músicas curtidas…</string>
     <string name="no_tracks">Você ainda não tem músicas curtidas no Spotify.</string>
     <string name="refresh">Atualizar</string>

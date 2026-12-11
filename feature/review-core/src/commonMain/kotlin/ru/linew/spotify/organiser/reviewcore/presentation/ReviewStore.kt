@@ -11,7 +11,6 @@ import ru.linew.spotify.organiser.reviewcore.domain.LibraryMetadataRepository
 import ru.linew.spotify.organiser.reviewcore.domain.LikedTracksRepository
 import ru.linew.spotify.organiser.reviewcore.domain.LocalPlaylist
 import ru.linew.spotify.organiser.reviewcore.domain.PlaylistWriter
-import ru.linew.spotify.organiser.reviewcore.domain.RemoveLike
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewHistoryRepository
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettingsRepository
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewWriter
@@ -161,92 +160,72 @@ class ReviewStore(
         }
     }
 
-    /** Runs a review gesture against Spotify; settings and demo gestures stay synchronous. */
     suspend fun perform(intent: ReviewIntent) {
         val remote = writer
         val initial = current.value
-        if (initial.writing || (initial.writeFailed && intent != RetryReviewWrite)) return
-        val change = if (remote == null) null else initial.writeFor(intent, decisions)
-        if (change != null && remote != null) {
-            writeReview(remote, change)
-        } else {
-            dispatch(intent)
-            if (intent == RestartReview && remote != null) {
-                current.value = current.value.copy(tracks = emptyList(), total = 0, nextOffset = 0, loadError = null)
+        if (intent == RetryReviewWrite && remote != null) {
+            syncPending(remote)
+        } else if (initial.canPerform(intent)) {
+            val change = remote?.let { initial.writeFor(intent, decisions) }
+            if (change != null) {
+                enqueue(change)
+                if (!current.value.writeFailed && change.needsSync) syncPending(remote)
+            } else {
+                dispatch(intent)
+                if (intent == RestartReview && library != null) {
+                    current.value = current.value.copy(
+                        tracks = emptyList(), total = 0, nextOffset = 0, loadError = null
+                    )
+                }
             }
         }
     }
 
-    private suspend fun writeReview(remote: ReviewWriter, change: ReviewedCard) {
-        val generation = sessionGeneration
-        current.value = current.value.copy(writing = true)
+    private fun enqueue(change: ReviewedCard) {
+        val id = requireNotNull(change.track).id
+        val state = current.value
+        val history = if (change.undoing) state.history.dropLast(1) else state.history + change
+        current.value = state.copy(history = history, selectedGestures = null, undoing = change.undoing)
+        decisions[id] = change
         try {
-            pageLock.withLock {
-                val track = requireNotNull(change.track)
-                fun checkpoint() = check(sessionGeneration == generation)
-                checkpoint()
-                record(track.id, change)
-                val completed = remote.sync(change, ::checkpoint) { updated ->
-                    checkpoint()
-                    record(track.id, updated)
-                }
-                checkpoint()
-                val latest = current.value
-                val history = if (change.undoing) latest.history.dropLast(1) else latest.history + completed
-                val updated = LinkedHashMap(decisions)
-                if (change.undoing) updated.remove(track.id) else updated[track.id] = completed
-                account?.let { progress?.save(it, updated) }
-                decisions = updated
-                // Removing a fetched item shifts every later Spotify offset one place left.
-                val rewind = !change.undoing && RemoveLike in change.gestures
-                current.value = latest.copy(
-                    history = history, selectedGestures = null, writeFailed = false,
-                    nextOffset = latest.nextOffset?.let { if (rewind) (it - 1).coerceAtLeast(0) else it }
-                )
-            }
+            saveDecisions()
+        } catch (_: Exception) {
+            current.value = current.value.copy(writeFailed = true)
+        }
+    }
+
+    private suspend fun syncPending(remote: ReviewWriter) {
+        if (current.value.writing) return
+        val generation = sessionGeneration
+        fun checkpoint() = check(generation == sessionGeneration)
+        current.value = current.value.copy(writing = true, writeFailed = false)
+        try {
+            remote.drainQueue(decisions, ::checkpoint, ::saveDecisions)
+            current.value = current.value.copy(undoing = false)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             if (generation == sessionGeneration) current.value = current.value.copy(writeFailed = true)
         } finally {
             if (generation == sessionGeneration) {
-                current.value = current.value.copy(
-                    writing = false,
-                    writeFailed = current.value.writeFailed || decisions.values.any { it.pending || it.undoing }
-                )
+                val pending = decisions.values.any { it.needsSync }
+                current.value = current.value.copy(writing = false, writeFailed = current.value.writeFailed || pending)
             }
         }
     }
 
-    private fun record(id: String, card: ReviewedCard?) {
-        val updated = LinkedHashMap(decisions)
-        if (card == null) updated.remove(id) else updated[id] = card
-        decisions = updated
-        account?.let { progress?.save(it, updated) }
+    private fun saveDecisions() {
+        account?.let { progress?.save(it, decisions) }
     }
 
     fun dispatch(intent: ReviewIntent) {
         val previous = current.value
         val next = previous.reduce(intent, shuffleOnRestart = library != null)
-        persistHistory(previous, next, intent)
+        if (previous.history.size != next.history.size || intent == RestartReview) {
+            decisions = next.updatedDecisions(previous, intent, decisions)
+            saveDecisions()
+        }
         if (next.settings != previous.settings) preferences.save(next.settings)
         current.value = next
-    }
-
-    private fun persistHistory(previous: ReviewState, next: ReviewState, intent: ReviewIntent) {
-        val accountId = account
-        if (
-            previous.history.size != next.history.size || intent == RestartReview
-        ) {
-            val updated = LinkedHashMap(decisions)
-            when {
-                intent == RestartReview -> updated.clear()
-                next.history.size < previous.history.size ->
-                    updated.remove(requireNotNull(next.track).id)
-                else -> updated[requireNotNull(previous.track).id] = next.history.last()
-            }
-            accountId?.let { progress?.save(it, updated) }
-            decisions = updated
-        }
     }
 }

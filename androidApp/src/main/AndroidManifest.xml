@@ -15,15 +15,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.SpotifyOrganiser">
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.covers"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/playlist_cover_paths" />
-        </provider>
         <activity
             android:name=".MainActivity"
             android:exported="true"

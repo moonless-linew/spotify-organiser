@@ -26,12 +26,12 @@ import ru.linew.spotify.organiser.strings.undo_last
 import ru.linew.spotify.organiser.ui.icons.CompletionRecord
 
 @Composable
-fun CompletionScreen(undo: () -> Unit, replay: () -> Unit) {
+fun CompletionScreen(undo: () -> Unit, replay: () -> Unit, enabled: Boolean = true) {
     BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
         if (maxWidth > maxHeight && maxHeight < 480.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
                 CompletionRecord()
-                CompletionActions(undo, replay, Modifier.verticalScroll(rememberScrollState()))
+                CompletionActions(undo, replay, enabled, Modifier.verticalScroll(rememberScrollState()))
             }
         } else {
             Column(
@@ -40,14 +40,14 @@ fun CompletionScreen(undo: () -> Unit, replay: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 CompletionRecord()
-                CompletionActions(undo, replay)
+                CompletionActions(undo, replay, enabled)
             }
         }
     }
 }
 
 @Composable
-private fun CompletionActions(undo: () -> Unit, replay: () -> Unit, modifier: Modifier = Modifier) {
+private fun CompletionActions(undo: () -> Unit, replay: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
     Column(
         modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -55,7 +55,7 @@ private fun CompletionActions(undo: () -> Unit, replay: () -> Unit, modifier: Mo
     ) {
         Text(Res.string.complete.text(), style = MaterialTheme.typography.headlineLarge)
         LinearProgressIndicator(progress = { 1f }, modifier = Modifier.width(180.dp))
-        Button(undo) { Text(Res.string.undo_last.text()) }
-        TextButton(replay) { Text(Res.string.restart.text()) }
+        Button(undo, enabled = enabled) { Text(Res.string.undo_last.text()) }
+        TextButton(replay, enabled = enabled) { Text(Res.string.restart.text()) }
     }
 }

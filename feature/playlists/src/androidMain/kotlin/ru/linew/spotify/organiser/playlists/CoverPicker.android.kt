@@ -5,64 +5,44 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.FileProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
-import java.io.File
+
+internal actual val supportsCoverCamera = false
 
 @Composable
-internal actual fun rememberCoverPicker(onImage: (ByteArray) -> Unit, onError: () -> Unit): (Boolean) -> Unit {
+internal actual fun rememberCoverPicker(onImage: (ByteArray) -> Unit, onError: () -> Unit): (camera: Boolean) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val imageCallback by rememberUpdatedState(onImage)
     val errorCallback by rememberUpdatedState(onError)
-    var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
-    fun read(uri: Uri, temp: File? = null) {
-        scope.launch {
-            try {
-                imageCallback(withContext(Dispatchers.IO) { encodeCover(context, uri) })
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                errorCallback()
-            } finally {
-                temp?.delete()
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    imageCallback(withContext(Dispatchers.IO) { encodeCover(context, uri) })
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    errorCallback()
+                }
             }
         }
     }
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) read(uri)
-    }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-        val photo = photoPath?.let(::File)
-        photoPath = null
-        if (success && photo != null) read(Uri.fromFile(photo), photo) else photo?.delete()
-    }
-    return { takePhoto ->
+    return {
         try {
-            if (takePhoto) {
-                val dir = File(context.cacheDir, "playlist-covers").apply { mkdirs() }
-                val photo = File.createTempFile("cover-", ".jpg", dir)
-                photoPath = photo.path
-                camera.launch(FileProvider.getUriForFile(context, context.packageName + ".covers", photo))
-            } else {
-                gallery.launch(arrayOf("image/*"))
-            }
+            gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         } catch (_: Exception) {
-            photoPath?.let { File(it).delete() }
-            photoPath = null
             errorCallback()
         }
     }

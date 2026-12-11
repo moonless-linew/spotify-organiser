@@ -62,7 +62,7 @@ fun GesturesScreen(settings: ReviewSettings, edit: (Direction) -> Unit, toggle: 
                     modifier = Modifier.semantics { contentDescription = title }
                 )
             }
-            HorizontalDivider(Modifier.padding(horizontal = 20.dp))
+            HorizontalDivider()
         }
     }
 }

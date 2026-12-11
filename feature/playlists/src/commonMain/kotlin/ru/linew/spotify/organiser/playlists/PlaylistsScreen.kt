@@ -57,6 +57,7 @@ import ru.linew.spotify.organiser.strings.save
 import ru.linew.spotify.organiser.strings.text
 import ru.linew.spotify.organiser.ui.components.PlaylistArtwork
 import ru.linew.spotify.organiser.ui.icons.AddIcon
+import ru.linew.spotify.organiser.ui.icons.AddPhotoIcon
 import ru.linew.spotify.organiser.ui.icons.gestureSymbol
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,8 +74,7 @@ fun PlaylistsScreen(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(300.dp),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 88.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp)
+            contentPadding = PaddingValues(bottom = 88.dp)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 state.error?.let { Text(it.text()) }
@@ -116,7 +116,7 @@ private fun PlaylistRow(state: PlaylistsState, action: Action, edit: () -> Unit)
     val gestures = settings.bindings.filterValues { it.enabled && it.action == action }.keys
         .joinToString(" ") { gestureSymbol(it.ordinal) }.ifEmpty { Res.string.no_gesture.text() }
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = edit).padding(vertical = 12.dp),
+        Modifier.fillMaxWidth().clickable(onClick = edit).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         PlaylistArtwork(settings.artwork(action))
@@ -162,22 +162,7 @@ private fun EditPlaylistDialog(
                 } else {
                     editor.target?.let { Text(settings.label(it).text()) }
                 }
-                val coverLabel = Res.string.gallery.text()
-                Box(
-                    Modifier.fillMaxWidth().height(112.dp)
-                        .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
-                        .clickable(enabled = !editor.saving, role = Role.Button) { pick(false) }
-                        .semantics { contentDescription = coverLabel },
-                    contentAlignment = Alignment.Center
-                ) {
-                    val image = editor.cover ?: settings.artwork(editor.target)
-                    if (image == null) {
-                        AddIcon()
-                    } else {
-                        PlaylistArtwork(image, 88.dp)
-                    }
-                }
-                TextButton({ pick(true) }, enabled = !editor.saving) { Text(Res.string.camera.text()) }
+                CoverTarget(editor.cover ?: settings.artwork(editor.target), !editor.saving, pick)
                 editor.error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) }
                 if (editor.saving) LinearProgressIndicator()
             }
@@ -192,6 +177,27 @@ private fun EditPlaylistDialog(
         },
         dismissButton = { TextButton({ change(null) }, enabled = !editor.saving) { Text(Res.string.cancel.text()) } }
     )
+}
+
+@Composable
+private fun CoverTarget(image: Any?, enabled: Boolean, pick: (Boolean) -> Unit) {
+    val coverLabel = Res.string.gallery.text()
+    Box(
+        Modifier.fillMaxWidth().height(112.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
+            .clickable(enabled = enabled, role = Role.Button) { pick(false) }
+            .semantics { contentDescription = coverLabel },
+        contentAlignment = Alignment.Center
+    ) {
+        if (image == null) {
+            AddPhotoIcon()
+        } else {
+            PlaylistArtwork(image, 88.dp)
+        }
+    }
+    if (supportsCoverCamera) {
+        TextButton({ pick(true) }, enabled = enabled) { Text(Res.string.camera.text()) }
+    }
 }
 
 private fun ReviewSettings.hasDuplicateName(editor: PlaylistEditor): Boolean =

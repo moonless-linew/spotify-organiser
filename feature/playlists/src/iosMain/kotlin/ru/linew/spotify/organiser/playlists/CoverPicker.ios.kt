@@ -26,6 +26,8 @@ import platform.posix.memcpy
 
 private const val PERCENT_SCALE = 100.0
 
+internal actual val supportsCoverCamera = true
+
 @Composable
 internal actual fun rememberCoverPicker(onImage: (ByteArray) -> Unit, onError: () -> Unit): (Boolean) -> Unit {
     val root = LocalUIViewController.current

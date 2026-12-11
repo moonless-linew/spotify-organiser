@@ -27,6 +27,7 @@
     <string name="cancel">Cancel</string>
     <string name="undo">Undo last step</string>
     <string name="remove_selection">Deselect · %1$s</string>
+    <string name="import_progress">Importing liked songs · %1$s / %2$s</string>
     <string name="shuffling">Shuffling liked songs…</string>
     <string name="no_tracks">No liked songs on Spotify yet.</string>
     <string name="refresh">Refresh</string>

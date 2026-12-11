@@ -27,6 +27,7 @@ internal fun TrackStack(
     animation: DeckMotion,
     focus: Float,
     dragOffset: Offset,
+    compact: Boolean,
     overlay: @Composable BoxScope.() -> Unit,
 ) {
     val departure = animation.departure
@@ -82,6 +83,7 @@ internal fun TrackStack(
             shown.tracks[index],
             if (isFront) layer else layer.clearAndSetSemantics {},
             contentEffect,
+            compact,
         ) {
             if (isFront) {
                 overlay()

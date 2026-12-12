@@ -52,7 +52,6 @@ import ru.linew.spotify.organiser.reviewcore.domain.LikedTracksRepository
 import ru.linew.spotify.organiser.reviewcore.domain.LocalPlaylist
 import ru.linew.spotify.organiser.reviewcore.domain.PlaybackConfirmed
 import ru.linew.spotify.organiser.reviewcore.domain.PlaybackStatus
-import ru.linew.spotify.organiser.reviewcore.domain.RemoveLike
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewedCard
 import ru.linew.spotify.organiser.reviewcore.domain.SkipTrack
 import ru.linew.spotify.organiser.reviewcore.domain.SwipeVector
@@ -127,7 +126,7 @@ class ReviewNavigationTest {
     )
 
     private fun holdCard() {
-        card().performTouchInput { down(center) }
+        card().performTouchInput { down(percentOffset(.5f, .75f)) }
         compose.mainClock.advanceTimeBy(520)
         card().performTouchInput { up() }
     }
@@ -398,31 +397,26 @@ class ReviewNavigationTest {
         compose.onNodeWithText(label(Res.string.complete)).assertIsDisplayed()
     }
 
-    @Test fun holdSelectApplyAndUndoRestoreTheWholeCard() {
+    @Test fun holdingTheCardStillCommitsOnlyTheFinalSwipe() {
         openApp()
-        val history = compose.onNodeWithText(label(Res.string.history))
-        val position = history.getUnclippedBoundsInRoot()
-        holdCard()
-        assertEquals(position, history.getUnclippedBoundsInRoot())
-        compose.onNodeWithText(label(Res.string.cancel)).assertDoesNotExist()
-        card().performTouchInput {
-            down(center)
-            moveTo(center + Offset(width * .35f, 0f), 100)
-            moveTo(center, 100)
-            moveTo(center + Offset(0f, height * .35f), 100)
-            up()
-        }
-        compose.runOnIdle { assertEquals(setOf(LocalPlaylist("В дороге"), RemoveLike), store.state.value.draft) }
-        card().performTouchInput { swipe(center, percentOffset(.5f, .12f)) }
-        compose.onNodeWithText("Feeling Good").assertIsDisplayed()
-        val undo = compose.onNodeWithText(label(Res.string.undo))
-        val undoPosition = undo.getUnclippedBoundsInRoot()
-        holdCard()
-        assertEquals(undoPosition, undo.getUnclippedBoundsInRoot())
         holdCard()
         compose.runOnIdle {
             assertEquals(null, store.state.value.draft)
-            assertEquals(1, store.state.value.history.size)
+            assertTrue(store.state.value.history.isEmpty())
+        }
+        card().performTouchInput { down(percentOffset(.5f, .75f)) }
+        compose.mainClock.advanceTimeBy(800)
+        card().performTouchInput {
+            moveTo(percentOffset(.5f, .35f), 100)
+            moveTo(percentOffset(.5f, .75f), 100)
+            moveTo(percentOffset(.85f, .75f), 100)
+            up()
+        }
+        compose.onNodeWithText("Feeling Good").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(null, store.state.value.draft)
+            val gestures = store.state.value.history.single().gestures
+            assertEquals(mapOf(LocalPlaylist("В дороге") to Direction.East), gestures)
         }
         openMenu(label(Res.string.playlists))
         compose.onNodeWithText(label(Res.string.added_count, "→", "1")).assertIsDisplayed()
@@ -481,9 +475,8 @@ class ReviewNavigationTest {
         compose.onNodeWithText("Late Soul").assertIsDisplayed()
         openMenu(label(Res.string.review))
         holdCard()
-        compose.onNodeWithText(label(Res.string.apply)).assertIsNotEnabled()
+        compose.onNodeWithText(label(Res.string.apply)).assertDoesNotExist()
         card().performTouchInput { swipe(center, percentOffset(.5f, .1f)) }
-        compose.onNodeWithText(label(Res.string.apply)).performTouchInput { click() }
         compose.onNodeWithText("Feeling Good").assertIsDisplayed()
     }
 

@@ -340,11 +340,10 @@ private fun accessibilityActions(
     applyAction: (ReviewIntent, Offset) -> Boolean,
 ): List<CustomAccessibilityAction> {
     return buildList {
-        if (shown.draft == null) {
-            add(CustomAccessibilityAction(Res.string.choose_actions.text()) { hold() })
-        } else {
+        if (MULTI_SELECTION_ENABLED) {
+            val label = if (shown.draft == null) Res.string.choose_actions else Res.string.cancel
             add(
-                CustomAccessibilityAction(Res.string.cancel.text()) {
+                CustomAccessibilityAction(label.text()) {
                     hold()
                     true
                 }

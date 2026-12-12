@@ -2,6 +2,7 @@
 
 package ru.linew.spotify.organiser.web
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import kotlinx.browser.document
@@ -57,5 +58,6 @@ fun main() {
     )
     ComposeViewport(document.body!!) {
         App(graph) { login(it, graph::finishSpotifyLogin, graph::spotifyBrowserClosed) }
+        LaunchedEffect(Unit) { document.getElementById("intro")?.remove() }
     }
 }

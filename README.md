@@ -10,18 +10,15 @@ This is a personal project I work on for fun and to learn **Kotlin Multiplatform
 
 <table>
   <tr>
-    <td><img src="docs/media/swipe-and-undo.gif" width="360" alt="Swipe a track into a playlist, then undo the swipe to bring the card back."></td>
-    <td><img src="docs/media/multiple-playlists.gif" width="360" alt="Hold a card, select two playlists with swipes, and swipe up to add the track to both."></td>
-  </tr>
-  <tr>
-    <td><img src="docs/media/configure-a-swipe.gif" width="360" alt="Assign the Night jazz playlist to the upward swipe."></td>
-    <td><img src="docs/media/spotify-connect.gif" width="360" alt="Tap the cover to play the track from a quarter of the way in on your active Spotify Connect device, then tap again to pause."></td>
+    <td><img src="docs/media/swipe-and-undo.gif" width="260" alt="Swipe a track into a playlist, then undo the swipe to bring the card back."></td>
+    <td><img src="docs/media/configure-a-swipe.gif" width="260" alt="Assign the Night jazz playlist to the upward swipe."></td>
+    <td><img src="docs/media/spotify-connect.gif" width="260" alt="Tap the cover to play the track from a quarter of the way in on your active Spotify Connect device, then tap again to pause."></td>
   </tr>
 </table>
 
 ## Downloads
 
-All ready-to-run builds are in [GitHub Releases](https://github.com/moonless-linew/spotify-organiser/releases/latest). Grab the APK for Android, the Windows x64 installer, a macOS ZIP (Apple Silicon or Intel), or the Linux amd64 package (`.deb` or `.tar.gz`). On macOS, unzip the download and drag **Spotify Organiser** to Applications.
+All ready-to-run builds are in [GitHub Releases](https://github.com/moonless-linew/spotify-organiser/releases/latest). Grab the APK for Android, the Windows x64 installer, the macOS ZIP for Apple Silicon, or the Linux amd64 package (`.deb` or `.tar.gz`). On macOS, unzip the download and drag **Spotify Organiser** to Applications.
 
 If you installed an older `-debug.apk`, Android requires a one-time uninstall before installing the first `-release.apk`. This clears local swipe history. Later release APKs signed with the same key can update in place.
 

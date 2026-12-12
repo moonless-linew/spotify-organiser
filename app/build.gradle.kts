@@ -41,7 +41,6 @@ kotlin {
         getByName("desktopMain").dependencies {
             val desktopRuntime = when (val arch = providers.gradleProperty("macosArch").orNull) {
                 "arm64" -> compose.desktop.macos_arm64
-                "x64" -> compose.desktop.macos_x64
                 null -> if (providers.gradleProperty("windowsPortable").isPresent) {
                     compose.desktop.windows_x64
                 } else {

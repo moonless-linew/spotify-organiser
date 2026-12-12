@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 
 internal val swipeThreshold = 48.dp
 
+internal const val MULTI_SELECTION_ENABLED = false
 private const val HOLD_MILLIS = 480L
 
 internal fun Modifier.cardGestures(
@@ -24,10 +25,10 @@ internal fun Modifier.cardGestures(
         callbacks.onPressChanged(true)
         try {
             val selecting = callbacks.selecting()
-            val first = if (onButton) {
-                awaitButtonDrag(down) ?: return@awaitEachGesture
-            } else {
-                awaitInitialMovement(down, callbacks.move)
+            val first = when {
+                onButton -> awaitButtonDrag(down) ?: return@awaitEachGesture
+                MULTI_SELECTION_ENABLED -> awaitInitialMovement(down, callbacks.move)
+                else -> down
             }
             val multi = if (first == null) callbacks.hold() else selecting
             if (first == null && !multi) return@awaitEachGesture

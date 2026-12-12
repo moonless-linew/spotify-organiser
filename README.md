@@ -2,6 +2,17 @@
 
 # Spotify Organiser
 
+<table>
+  <tr>
+    <td><img src="docs/media/swipe-and-undo.gif" width="360" alt="Swipe a track into a playlist, then undo the swipe to bring the card back."></td>
+    <td><img src="docs/media/multiple-playlists.gif" width="360" alt="Hold a card, select two playlists with swipes, and swipe up to add the track to both."></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/configure-a-swipe.gif" width="360" alt="Assign the Night jazz playlist to the upward swipe."></td>
+    <td><img src="docs/media/spotify-connect.gif" width="360" alt="Tap the cover to play the track from a quarter of the way in on your active Spotify Connect device, then tap again to pause."></td>
+  </tr>
+</table>
+
 I usually hit shuffle on my Liked Songs. The tracks don’t always fit the same mood, and some of them I’d happily take out of my collection altogether. Removing one song from Liked Songs takes me three clicks in Spotify. I wanted to do it in one swipe and sort the keepers into playlists while I’m at it.
 
 This is a personal project I work on for fun and to learn **Kotlin Multiplatform (KMP)**. The Android, iOS, desktop and web apps share the review logic in Kotlin and the screens in Compose Multiplatform.

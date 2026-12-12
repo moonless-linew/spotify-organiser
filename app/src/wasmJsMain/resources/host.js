@@ -1,10 +1,11 @@
 "use strict";
 
 (() => {
+  const appRoot = new URL(".", document.currentScript.src);
   const callback = new URL(location.href);
-  if (callback.pathname === "/" && callback.searchParams.has("state") &&
+  if (callback.pathname === appRoot.pathname && callback.searchParams.has("state") &&
       (callback.searchParams.has("code") || callback.searchParams.has("error"))) {
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", appRoot.pathname);
     if (window.opener) {
       window.opener.postMessage({ spotifyCallback: callback.href }, location.origin);
       window.close();
@@ -79,7 +80,7 @@
     function message(event) {
       if (event.source !== popup || event.origin !== location.origin || typeof event.data?.spotifyCallback !== "string") return;
       const target = new URL(event.data.spotifyCallback);
-      if (target.origin !== location.origin || target.pathname !== "/" || target.searchParams.get("state") !== state) return;
+      if (target.origin !== location.origin || target.pathname !== appRoot.pathname || target.searchParams.get("state") !== state) return;
       clean();
       done(target.href);
     }
@@ -99,7 +100,7 @@
     return transaction("readwrite", store => store.put(value, account), "spotify-organiser-library", "collections");
   }
 
-  window.organiser = { readSession, writeSession, readLibrary, saveLibrary, login };
+  window.organiser = { redirectUri: appRoot.href, readSession, writeSession, readLibrary, saveLibrary, login };
   const app = document.createElement("script");
   app.src = "organiser.js";
   document.body.appendChild(app);

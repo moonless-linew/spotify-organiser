@@ -14,7 +14,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
 
-@JsFun("() => location.origin + '/'")
+@JsFun("() => window.organiser.redirectUri")
 private external fun redirectUri(): String
 
 @JsFun("(key) => localStorage.getItem('spotify-organiser/' + key)")

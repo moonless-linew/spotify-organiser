@@ -19,6 +19,8 @@ This is a personal project I work on for fun and to learn **Kotlin Multiplatform
 
 ## Downloads
 
+[Open the web app](https://moonless-linew.github.io/spotify-organiser/) to use Spotify Organiser in your browser.
+
 All ready-to-run builds are in [GitHub Releases](https://github.com/moonless-linew/spotify-organiser/releases/latest). Grab the APK for Android, the Windows x64 installer, or the Linux amd64 package (`.deb` or `.tar.gz`).
 
 ## Run locally

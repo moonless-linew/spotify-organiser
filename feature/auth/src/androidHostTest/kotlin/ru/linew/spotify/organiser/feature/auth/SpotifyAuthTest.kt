@@ -77,6 +77,8 @@ class SpotifyAuthTest {
                     "playlist-modify-private",
                     "playlist-modify-public",
                     "ugc-image-upload",
+                    "user-modify-playback-state",
+                    "user-read-playback-state",
                 ),
                 request["scope"]?.split(" ")?.toSet(),
             )
@@ -97,6 +99,7 @@ class SpotifyAuthTest {
             val restored = newStore()
             restored.state.first { it.signedIn }
             assertEquals("test-token", restored.tokenForRequest(null))
+            assertTrue(restored.permitsPlayback)
             assertTrue(restored.signOut())
             assertNull(saved)
             assertFalse(restored.state.value.signedIn)

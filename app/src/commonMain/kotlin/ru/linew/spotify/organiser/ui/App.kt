@@ -13,6 +13,7 @@ import ru.linew.spotify.organiser.feature.auth.SpotifyLoginScreen
 import ru.linew.spotify.organiser.feature.auth.SpotifyLoginViewModel
 import ru.linew.spotify.organiser.feature.onboarding.OnboardingScreen
 import ru.linew.spotify.organiser.feature.onboarding.OnboardingViewModel
+import ru.linew.spotify.organiser.reviewcore.domain.TrackPlayer
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
 import ru.linew.spotify.organiser.ui.theme.SpotifyOrganiserTheme
 
@@ -35,7 +36,7 @@ private fun AppContent(graph: AppGraph, openSpotifyLogin: (String) -> Unit) {
     val authState by login.state.collectAsStateWithLifecycle()
     when {
         authState.restoring -> Surface(Modifier.fillMaxSize()) {}
-        authState.signedIn -> SignedInReview(graph.review, login::signOut)
+        authState.signedIn -> SignedInReview(graph.review, graph.koin.get<TrackPlayer>(), login::signOut)
         else -> {
             LaunchedEffect(graph) { graph.review.clearSession() }
             SpotifyLoginScreen(authState) { login.beginLogin()?.let(openSpotifyLogin) }
@@ -44,6 +45,6 @@ private fun AppContent(graph: AppGraph, openSpotifyLogin: (String) -> Unit) {
 }
 
 @Composable
-fun SignedInReview(review: ReviewStore, signOut: (suspend () -> Boolean)? = null) {
-    ReviewHome(review, signOut)
+fun SignedInReview(review: ReviewStore, player: TrackPlayer? = null, signOut: (suspend () -> Boolean)? = null) {
+    ReviewHome(review, player, signOut)
 }

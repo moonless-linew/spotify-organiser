@@ -18,7 +18,9 @@ class LocalLikedTracks(
                     id = row.getValue("id"),
                     title = row.getValue("title"),
                     artist = row.getValue("artist"),
+                    firstArtist = row["firstArtist"] ?: row.getValue("artist").substringBefore(", "),
                     duration = row.getValue("duration"),
+                    durationMs = row["durationMs"]?.toLongOrNull(),
                     coverUrl = row["cover"],
                     addedAt = row["addedAt"]?.toLong(),
                 )
@@ -32,7 +34,9 @@ class LocalLikedTracks(
                 put("id", track.id)
                 put("title", track.title)
                 put("artist", track.artist)
+                put("firstArtist", track.firstArtist)
                 put("duration", track.duration)
+                track.durationMs?.let { put("durationMs", it.toString()) }
                 track.coverUrl?.let { put("cover", it) }
                 track.addedAt?.let { put("addedAt", it.toString()) }
             }

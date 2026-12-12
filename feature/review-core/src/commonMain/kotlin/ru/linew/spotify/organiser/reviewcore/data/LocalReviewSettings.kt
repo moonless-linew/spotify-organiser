@@ -52,6 +52,8 @@ class LocalReviewSettings(
                             row["autoPlaylist"]?.jsonPrimitive?.boolean == true
                         )
                     },
+                    localPlaylistNames = (root["playlistNames"] as? JsonObject).orEmpty()
+                        .mapValues { it.value.jsonPrimitive.content },
                 )
             if (live && root["version"] == null) removeSamples(loaded) else loaded
         }
@@ -107,6 +109,7 @@ class LocalReviewSettings(
             JsonObject(
                 mapOf(
                     "version" to JsonPrimitive(2),
+                    "playlistNames" to JsonObject(settings.localPlaylistNames.mapValues { JsonPrimitive(it.value) }),
                     "playlists" to JsonArray(settings.playlists.map(::JsonPrimitive)),
                     "directions" to JsonArray(directions),
                 )

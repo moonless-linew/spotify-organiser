@@ -6,6 +6,7 @@ import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewedCard
 import ru.linew.spotify.organiser.reviewcore.domain.SkipTrack
 import ru.linew.spotify.organiser.reviewcore.domain.SwipeVector
+import ru.linew.spotify.organiser.reviewcore.domain.playlistName
 
 internal fun ReviewState.reduce(intent: ReviewIntent, shuffleOnRestart: Boolean): ReviewState {
     return when (intent) {
@@ -50,9 +51,11 @@ private fun ReviewState.beginSelection(): ReviewState {
 }
 
 private fun ReviewState.createLocalPlaylist(name: String): ReviewState {
-    val duplicate = settings.playlists.any { it.equals(name, true) }
+    val duplicate = settings.playlistActions.any { settings.playlistName(it).equals(name, true) }
     if (name.isEmpty() || name.length > MAX_PLAYLIST_NAME_LENGTH || duplicate) return this
-    return copy(settings = settings.copy(playlists = settings.playlists + name))
+    val id = generateSequence(name) { "$it#" }.first { it !in settings.playlists }
+    val names = if (id == name) settings.localPlaylistNames else settings.localPlaylistNames + (id to name)
+    return copy(settings = settings.copy(playlists = settings.playlists + id, localPlaylistNames = names))
 }
 
 private fun ReviewState.swipe(intent: SwipeCard): ReviewState {

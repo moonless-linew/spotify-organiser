@@ -8,13 +8,18 @@ import ru.linew.spotify.organiser.strings.playlist_unavailable
 import ru.linew.spotify.organiser.strings.skip
 import ru.linew.spotify.organiser.strings.unlike
 
+fun ReviewSettings.playlistName(action: Action?): String? = when (action) {
+    is LocalPlaylist -> localPlaylistNames[action.name] ?: action.name
+    is SpotifyPlaylist -> spotifyPlaylists[action.id]?.name
+    else -> null
+}
+
 fun ReviewSettings.label(action: Action): UiText =
     when (action) {
         SkipTrack -> ResourceText(Res.string.skip)
         RemoveLike -> ResourceText(Res.string.unlike)
-        is LocalPlaylist -> LiteralText(action.name)
-        is SpotifyPlaylist ->
-            spotifyPlaylists[action.id]?.name?.let(::LiteralText)
+        is LocalPlaylist, is SpotifyPlaylist ->
+            playlistName(action)?.let(::LiteralText)
                 ?: ResourceText(Res.string.playlist_unavailable)
     }
 

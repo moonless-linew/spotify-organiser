@@ -18,6 +18,7 @@ import ru.linew.spotify.organiser.reviewcore.domain.ReviewedCard
 import ru.linew.spotify.organiser.reviewcore.domain.SpotifyPlaylist
 import ru.linew.spotify.organiser.reviewcore.domain.Track
 import ru.linew.spotify.organiser.reviewcore.domain.TrackPage
+import ru.linew.spotify.organiser.reviewcore.domain.playlistName
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.ResourceText
 import ru.linew.spotify.organiser.strings.playlist_error
@@ -88,9 +89,10 @@ class ReviewStore(
         val title = name.trim()
         require(title.isNotEmpty() && title.length <= MAX_PLAYLIST_NAME_LENGTH)
         if (metadata == null) {
-            require(current.value.settings.playlists.none { it.equals(title, true) })
+            val settings = current.value.settings
+            require(settings.playlistActions.none { settings.playlistName(it).equals(title, true) })
             dispatch(CreateLocalPlaylist(title))
-            return LocalPlaylist(title)
+            return LocalPlaylist(current.value.settings.playlists.last())
         }
         val generation = sessionGeneration
         return playlistLock.withLock {
@@ -104,17 +106,28 @@ class ReviewStore(
         }
     }
 
-    suspend fun setPlaylistCover(action: Action, jpeg: ByteArray) {
+    suspend fun editPlaylist(action: Action, name: String, jpeg: ByteArray?) {
+        val title = name.trim()
+        require(title.isNotEmpty() && title.length <= MAX_PLAYLIST_NAME_LENGTH)
         val generation = sessionGeneration
         playlistLock.withLock {
-            check(
-                generation == sessionGeneration && action in current.value.settings.playlistActions
-            )
-            if (action is SpotifyPlaylist) requireNotNull(writer).uploadCover(action.id, jpeg)
-            check(generation == sessionGeneration)
-            val latest = current.value
-            val covers = latest.settings.coverPreviews + (action to jpeg)
-            current.value = latest.copy(settings = latest.settings.copy(coverPreviews = covers))
+            val settings = current.value.settings
+            check(generation == sessionGeneration && action in settings.playlistActions)
+            if (settings.playlistName(action) != title) {
+                if (action is SpotifyPlaylist) requireNotNull(writer).renamePlaylist(action.id, title)
+                check(generation == sessionGeneration)
+                val latest = current.value
+                val renamed = latest.settings.renamePlaylist(action, title)
+                if (action is LocalPlaylist) preferences.save(renamed)
+                current.value = latest.copy(settings = renamed)
+            }
+            if (jpeg != null) {
+                if (action is SpotifyPlaylist) requireNotNull(writer).uploadCover(action.id, jpeg)
+                check(generation == sessionGeneration)
+                val latest = current.value
+                val covers = latest.settings.coverPreviews + (action to jpeg)
+                current.value = latest.copy(settings = latest.settings.copy(coverPreviews = covers))
+            }
         }
     }
 

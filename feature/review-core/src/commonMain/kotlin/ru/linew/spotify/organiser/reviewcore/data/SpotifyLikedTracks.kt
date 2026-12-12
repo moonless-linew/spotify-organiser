@@ -49,6 +49,8 @@ class SpotifyLikedTracks(private val api: SpotifyLibraryApi) : LikedTracksReposi
                     track.artists.joinToString(", "),
                     duration,
                     id = track.id,
+                    durationMs = track.durationMs,
+                    firstArtist = track.artists.firstOrNull().orEmpty(),
                     coverUrl = track.coverUrl,
                     addedAt = track.addedAt?.let(::addedAtMillis),
                 )

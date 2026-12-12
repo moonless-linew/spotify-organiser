@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.SkipTrack
+import ru.linew.spotify.organiser.reviewcore.domain.Track
 import ru.linew.spotify.organiser.reviewcore.domain.label
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewState
 import ru.linew.spotify.organiser.strings.Res
@@ -118,6 +119,7 @@ internal fun BoxScope.ReviewCardLayers(
     animation: DeckMotion,
     pressed: Boolean,
     compact: Boolean,
+    buttons: @Composable (Track, Boolean) -> Unit,
     readDrag: () -> Offset
 ) {
     val motion = animation.active
@@ -150,6 +152,8 @@ internal fun BoxScope.ReviewCardLayers(
             animationSpec = tween(100),
         )
     TrackStack(shown, animation, focus, dragOffset, compact) {
+        buttons(track, !motion)
+        OpenTrackButton(track, !motion, Modifier.align(Alignment.TopStart).padding(8.dp))
         CardChips(
             shown,
             cue.takeIf { animation.departure == null },

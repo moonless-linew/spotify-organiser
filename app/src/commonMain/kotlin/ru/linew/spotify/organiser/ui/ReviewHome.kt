@@ -4,6 +4,7 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,7 +47,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -64,6 +68,7 @@ import ru.linew.spotify.organiser.playlists.PlaylistsViewModel
 import ru.linew.spotify.organiser.review.ReviewScreen
 import ru.linew.spotify.organiser.review.ReviewViewModel
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
+import ru.linew.spotify.organiser.reviewcore.domain.TrackPlayer
 import ru.linew.spotify.organiser.reviewcore.presentation.CancelSelection
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
 import ru.linew.spotify.organiser.settings.SettingsScreen
@@ -77,6 +82,7 @@ import ru.linew.spotify.organiser.strings.settings
 import ru.linew.spotify.organiser.strings.sign_out
 import ru.linew.spotify.organiser.strings.sign_out_failed
 import ru.linew.spotify.organiser.strings.text
+import ru.linew.spotify.organiser.ui.components.safeHorizontalPadding
 import ru.linew.spotify.organiser.ui.icons.AppLogo
 import ru.linew.spotify.organiser.ui.icons.DrawerGlyph
 import ru.linew.spotify.organiser.ui.icons.DrawerIcon
@@ -92,12 +98,12 @@ private enum class Destination(val title: org.jetbrains.compose.resources.String
 }
 
 @Composable
-fun ReviewHome(store: ReviewStore, signOut: (suspend () -> Boolean)? = null) {
-    ReviewTheme { ReviewNavigation(store, signOut) }
+fun ReviewHome(store: ReviewStore, player: TrackPlayer? = null, signOut: (suspend () -> Boolean)? = null) {
+    ReviewTheme { ReviewNavigation(store, player, signOut) }
 }
 
 @Composable
-private fun ReviewNavigation(store: ReviewStore, signOut: (suspend () -> Boolean)?) {
+private fun ReviewNavigation(store: ReviewStore, player: TrackPlayer?, signOut: (suspend () -> Boolean)?) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -113,7 +119,10 @@ private fun ReviewNavigation(store: ReviewStore, signOut: (suspend () -> Boolean
         }
     }
     ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = drawer.isOpen, drawerContent = {
-        ModalDrawerSheet(Modifier.widthIn(max = 320.dp)) {
+        ModalDrawerSheet(
+            modifier = Modifier.widthIn(max = 320.dp),
+            windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical),
+        ) {
             ReviewDrawer(
                 current,
                 drawer.currentValue == DrawerValue.Open,
@@ -150,9 +159,7 @@ private fun ReviewNavigation(store: ReviewStore, signOut: (suspend () -> Boolean
                     )
                 }
                 HorizontalDivider()
-                Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-                    ReviewDestinations(store, nav)
-                }
+                ReviewDestinations(store, player, nav)
             }
         }
     }
@@ -172,7 +179,7 @@ private fun ReviewDrawer(
     var signOutFailed by remember { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState())) {
         Row(
-            Modifier.fillMaxWidth().padding(24.dp),
+            Modifier.fillMaxWidth().safeHorizontalPadding().padding(24.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -227,7 +234,7 @@ private fun DrawerItem(label: String, icon: DrawerIcon, open: Boolean, selected:
         label = { Text(label) },
         selected = selected,
         icon = { DrawerGlyph(icon, open, replay) },
-        modifier = Modifier.padding(horizontal = 12.dp).hoverable(hover),
+        modifier = Modifier.safeHorizontalPadding().padding(horizontal = 12.dp).hoverable(hover),
         onClick = click
     )
 }
@@ -250,18 +257,33 @@ private fun GestureSettings(store: ReviewStore) {
 }
 
 @Composable
-private fun ReviewDestinations(store: ReviewStore, nav: androidx.navigation.NavHostController) {
+private fun ReviewDestinations(store: ReviewStore, player: TrackPlayer?, nav: androidx.navigation.NavHostController) {
     NavHost(nav, startDestination = Destination.Review.name, modifier = Modifier.fillMaxSize()) {
         composable(Destination.Review.name) {
-            val model = viewModel { ReviewViewModel(store) }
+            val model = viewModel { ReviewViewModel(store, player) }
             val state by model.state.collectAsStateWithLifecycle()
-            ReviewScreen(state, model::dispatch) { animateUndo ->
-                val completion = viewModel { CompletionViewModel(store) }
-                CompletionScreen(
-                    { animateUndo(completion::undo) },
-                    completion::restart,
-                    !state.writing && !state.writeFailed
-                )
+            val owner = LocalLifecycleOwner.current
+            if (state.track != null && player != null) {
+                LaunchedEffect(owner, model) {
+                    owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { model.observePlayback() }
+                }
+            }
+            Box(Modifier.fillMaxSize().safeHorizontalPadding()) {
+                val playback by model.playback.collectAsStateWithLifecycle()
+                ReviewScreen(
+                    state,
+                    model::dispatch,
+                    playback,
+                    model::setPlaying,
+                    model::dismissPlaybackError
+                ) { animateUndo ->
+                    val completion = viewModel { CompletionViewModel(store) }
+                    CompletionScreen(
+                        { animateUndo(completion::undo) },
+                        completion::restart,
+                        !state.writing && !state.writeFailed
+                    )
+                }
             }
         }
         composable(Destination.Playlists.name) {

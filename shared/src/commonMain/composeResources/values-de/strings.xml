@@ -90,4 +90,14 @@
     <string name="reset_message">Alle Titel kommen zurück in den Stapel. Deine Lieblingssongs und Playlists auf Spotify bleiben erhalten.</string>
     <string name="confirm_reset">Zurücksetzen</string>
     <string name="reset_failed">Der Verlauf konnte nicht zurückgesetzt werden. Versuche es erneut.</string>
+    <string name="edit_playlist">Playlist bearbeiten</string>
+    <string name="open_track">In Spotify öffnen</string>
+    <string name="play_connect">Auf dem aktiven Spotify-Connect-Gerät abspielen</string>
+    <string name="playback_consent">Melde dich erneut an und erlaube die Wiedergabesteuerung.</string>
+    <string name="playback_device">Starte Spotify auf dem gewünschten Gerät, spiele Musik ab und tippe erneut auf Play.</string>
+    <string name="playback_restricted">Du brauchst Spotify Premium und ein Gerät, das die Wiedergabesteuerung erlaubt.</string>
+    <string name="playback_failed">Die Wiedergabe konnte nicht gestartet werden. Versuche es erneut.</string>
+    <string name="open_track_failed">Der Spotify-Link konnte nicht geöffnet werden.</string>
+    <string name="pause_connect">Auf dem aktiven Spotify-Connect-Gerät pausieren</string>
+    <string name="playback_unconfirmed">Spotify hat die Änderung nicht bestätigt. Prüfe das aktive Gerät und versuche es erneut.</string>
 </resources>

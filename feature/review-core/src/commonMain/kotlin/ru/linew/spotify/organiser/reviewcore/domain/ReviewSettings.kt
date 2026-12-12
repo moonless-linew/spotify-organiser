@@ -11,7 +11,8 @@ data class ReviewSettings(
     val bindings: Map<Direction, Binding>,
     val spotifyPlaylists: Map<String, PlaylistInfo> = emptyMap(),
     val useSpotifyCatalog: Boolean = false,
-    val coverPreviews: Map<Action, ByteArray> = emptyMap()
+    val coverPreviews: Map<Action, ByteArray> = emptyMap(),
+    val localPlaylistNames: Map<String, String> = emptyMap()
 ) {
     val playlistActions get() = if (useSpotifyCatalog) {
         spotifyPlaylists.keys.map(

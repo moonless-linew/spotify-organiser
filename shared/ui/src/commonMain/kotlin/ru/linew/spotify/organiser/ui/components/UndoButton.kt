@@ -32,7 +32,7 @@ fun UndoButton(visible: Boolean, enabled: Boolean, onClick: () -> Unit) {
             scope.launch {
                 try {
                     turn.snapTo(0f)
-                    turn.animateTo(-360f, tween(900))
+                    turn.animateTo(-360f, tween(450))
                 } finally {
                     flipping = false
                 }

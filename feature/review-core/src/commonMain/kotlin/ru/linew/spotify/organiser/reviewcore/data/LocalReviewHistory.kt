@@ -48,6 +48,9 @@ class LocalReviewHistory(
                     it.getValue("artist").jsonPrimitive.content,
                     it.getValue("duration").jsonPrimitive.content,
                     id,
+                    durationMs = it["durationMs"]?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
+                    firstArtist = it["firstArtist"]?.jsonPrimitive?.contentOrNull
+                        ?: it.getValue("artist").jsonPrimitive.content.substringBefore(", "),
                     genre = it["genre"]?.jsonPrimitive?.contentOrNull,
                     sampleCover = it["sampleCover"]?.jsonPrimitive?.contentOrNull,
                     coverUrl = it["cover"]?.jsonPrimitive?.contentOrNull
@@ -82,7 +85,9 @@ class LocalReviewHistory(
             putJsonObject("track") {
                 put("title", track.title)
                 put("artist", track.artist)
+                put("firstArtist", track.firstArtist)
                 put("duration", track.duration)
+                track.durationMs?.let { put("durationMs", it) }
                 put("cover", track.coverUrl)
                 put("genre", track.genre)
                 put("sampleCover", track.sampleCover)

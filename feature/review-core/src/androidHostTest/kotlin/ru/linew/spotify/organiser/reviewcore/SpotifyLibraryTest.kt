@@ -209,7 +209,7 @@ class SpotifyLibraryTest {
         val second = store { offset ->
             offsets += offset
             when (offset) {
-                0 -> TrackPage(listOf(song("new", 3), original.first()), 4, 2)
+                0 -> TrackPage(listOf(song("new", 3), original.first().copy(firstArtist = "Artist, Jr.")), 4, 2)
                 2 -> {
                     if (fail) error("Interrupted")
                     TrackPage(listOf(song("same-second", 2), original.last()), 4, 4)
@@ -226,6 +226,7 @@ class SpotifyLibraryTest {
         fail = false
         second.loadPage(2)
         assertEquals(listOf(0, 2, 2), offsets)
+        assertEquals("Artist, Jr.", second.state.value.tracks.single { it.id == "a" }.firstArtist)
         assertNull(second.state.value.requestedOffset)
         assertEquals(restoredCard, second.state.value.track?.id)
         assertEquals(5, second.state.value.tracks.distinctBy { it.id }.size)
@@ -267,7 +268,7 @@ class SpotifyLibraryTest {
     fun realDeckMapsPagesAndRetriesWithoutLosingDecisions() = runTest {
         val offsets = mutableListOf<Int>()
         val song =
-            """{"id":"a","name":"First","duration_ms":61010,"artists":[{"name":"One"},{"name":"Two"}],
+            """{"id":"a","name":"First","duration_ms":61010,"artists":[{"name":"Tyler, The Creator"},{"name":"Two"}],
             "album":{"images":[{"url":"https://i.scdn.co/image/example"}]}}"""
         val transport =
             HttpClient(
@@ -316,7 +317,8 @@ class SpotifyLibraryTest {
             assertEquals(2, store.state.value.total)
             val track = store.state.value.tracks.single { it.id == "a" }
             assertEquals("First", track.title)
-            assertEquals("One, Two", track.artist)
+            assertEquals("Tyler, The Creator, Two", track.artist)
+            assertEquals("Tyler, The Creator", track.firstArtist)
             assertEquals("1:01", track.duration)
             assertEquals(1735787045000L, track.addedAt)
             assertEquals("https://i.scdn.co/image/example", track.coverUrl)

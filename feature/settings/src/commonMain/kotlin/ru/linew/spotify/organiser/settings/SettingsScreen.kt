@@ -27,6 +27,7 @@ import ru.linew.spotify.organiser.strings.reset_failed
 import ru.linew.spotify.organiser.strings.reset_history
 import ru.linew.spotify.organiser.strings.reset_message
 import ru.linew.spotify.organiser.strings.text
+import ru.linew.spotify.organiser.ui.components.safeHorizontalPadding
 import ru.linew.spotify.organiser.ui.icons.UndoIcon
 
 @Composable
@@ -36,14 +37,14 @@ fun SettingsScreen(canReset: Boolean, failed: Boolean, reset: () -> Unit) {
         ListItem(
             headlineContent = { Text(Res.string.reset_history.text()) },
             leadingContent = { UndoIcon(Modifier.size(24.dp)) },
-            modifier = Modifier.fillMaxWidth().alpha(if (canReset) 1f else .38f)
+            modifier = Modifier.fillMaxWidth().safeHorizontalPadding().alpha(if (canReset) 1f else .38f)
                 .clickable(enabled = canReset, role = Role.Button) { confirming = true },
         )
         HorizontalDivider()
         if (failed) {
             Text(
                 Res.string.reset_failed.text(),
-                Modifier.padding(16.dp),
+                Modifier.safeHorizontalPadding().padding(16.dp),
                 color = MaterialTheme.colorScheme.error
             )
         }

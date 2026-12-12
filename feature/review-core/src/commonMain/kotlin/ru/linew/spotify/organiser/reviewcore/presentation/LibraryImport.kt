@@ -33,7 +33,7 @@ internal class LibraryImport(val cached: List<Track>?) {
     private fun refresh(state: ReviewState): ReviewState {
         val known = state.tracks.mapTo(mutableSetOf()) { it.id }
         val additions = incoming.values.filter { it.id !in known }.shuffled()
-        val tracks = state.tracks + additions
+        val tracks = state.tracks.map { incoming[it.id] ?: it } + additions
         return state.copy(tracks = tracks, total = tracks.size, refreshOffset = null, loadError = null)
     }
 }

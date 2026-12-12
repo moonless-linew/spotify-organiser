@@ -90,4 +90,14 @@
     <string name="reset_message">Tous les titres reviendront dans la pile. Tes favoris et tes playlists Spotify seront conservés.</string>
     <string name="confirm_reset">Réinitialiser</string>
     <string name="reset_failed">Impossible de réinitialiser l’historique. Réessaie.</string>
+    <string name="edit_playlist">Modifier la playlist</string>
+    <string name="open_track">Ouvrir dans Spotify</string>
+    <string name="play_connect">Écouter sur l’appareil Spotify Connect actif</string>
+    <string name="playback_consent">Reconnecte-toi et autorise le contrôle de la lecture.</string>
+    <string name="playback_device">Lance la lecture dans Spotify sur l’appareil voulu, puis appuie de nouveau sur Lecture.</string>
+    <string name="playback_restricted">Il faut Spotify Premium et un appareil qui autorise le contrôle de la lecture.</string>
+    <string name="playback_failed">Impossible de lancer la lecture. Réessaie.</string>
+    <string name="open_track_failed">Impossible d’ouvrir le lien Spotify.</string>
+    <string name="pause_connect">Mettre en pause sur l’appareil Spotify Connect actif</string>
+    <string name="playback_unconfirmed">Spotify n’a pas confirmé le changement. Vérifie l’appareil actif et réessaie.</string>
 </resources>

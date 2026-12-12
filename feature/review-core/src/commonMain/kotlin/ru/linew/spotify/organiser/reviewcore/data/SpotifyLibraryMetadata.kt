@@ -21,5 +21,6 @@ class SpotifyLibraryMetadata(private val api: SpotifyLibraryApi) : LibraryMetada
     override suspend fun createPrivatePlaylist(name: String) = api.createPrivatePlaylist(name).let {
         it.id to PlaylistInfo(it.name, it.owner, it.coverUrl)
     }
+    override suspend fun renamePlaylist(id: String, name: String) = api.renamePlaylist(id, name)
     override suspend fun uploadCover(id: String, jpeg: ByteArray) = api.uploadPlaylistCover(id, jpeg)
 }

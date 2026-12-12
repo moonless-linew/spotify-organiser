@@ -113,6 +113,16 @@ class SpotifyLibraryApi(private val client: HttpClient) {
         )
     }
 
+    suspend fun renamePlaylist(id: String, name: String) {
+        require(id.isNotEmpty() && id.all { it.isLetterOrDigit() })
+        checkResponse(
+            client.put("playlists/$id") {
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject { put("name", name) }.toString())
+            }
+        )
+    }
+
     suspend fun uploadPlaylistCover(id: String, jpeg: ByteArray) {
         require(id.isNotEmpty() && id.all { it.isLetterOrDigit() })
         val encoded = Base64.Default.encode(jpeg)

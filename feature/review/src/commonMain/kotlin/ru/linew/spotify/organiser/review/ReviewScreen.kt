@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import ru.linew.spotify.organiser.reviewcore.domain.SkipTrack
 import ru.linew.spotify.organiser.reviewcore.domain.SwipeVector
+import ru.linew.spotify.organiser.reviewcore.domain.Track
 import ru.linew.spotify.organiser.reviewcore.domain.label
 import ru.linew.spotify.organiser.reviewcore.presentation.ApplySelection
 import ru.linew.spotify.organiser.reviewcore.presentation.CancelSelection
@@ -74,6 +75,9 @@ import ru.linew.spotify.organiser.strings.write_error
 fun ReviewScreen(
     state: ReviewState,
     send: (ReviewIntent) -> Unit,
+    playback: PlaybackState = PlaybackState(),
+    play: (Track, Boolean) -> Unit = { _, _ -> },
+    dismissPlaybackError: () -> Unit = {},
     completed: @Composable (animateUndo: (() -> Unit) -> Unit) -> Unit,
 ) {
     Column {
@@ -89,7 +93,10 @@ fun ReviewScreen(
                 TextButton({ send(RetryLibrary) }) { Text(Res.string.retry.text()) }
             }
         }
-        ReviewDeck(state, send, completed)
+        playback.error?.let { PlaybackErrorDialog(it, dismissPlaybackError) }
+        ReviewDeck(state, send, completed) { track, active ->
+            TrackPlaybackButton(track, playback, active, play)
+        }
     }
 }
 
@@ -98,6 +105,7 @@ private fun ReviewDeck(
     state: ReviewState,
     send: (ReviewIntent) -> Unit,
     completed: @Composable (animateUndo: (() -> Unit) -> Unit) -> Unit,
+    buttons: @Composable (Track, Boolean) -> Unit,
 ) {
     if (ImportingLibrary(state)) return
     val animation = remember { DeckMotion() }
@@ -114,7 +122,7 @@ private fun ReviewDeck(
         }
         return
     }
-    ActiveDeck(state, shown, animation, send, undo)
+    ActiveDeck(state, shown, animation, send, buttons, undo)
 }
 
 @Composable
@@ -123,6 +131,7 @@ private fun ActiveDeck(
     shown: ReviewState,
     animation: DeckMotion,
     send: (ReviewIntent) -> Unit,
+    buttons: @Composable (Track, Boolean) -> Unit,
     undo: () -> Unit,
 ) {
     val track = requireNotNull(shown.track)
@@ -172,7 +181,7 @@ private fun ActiveDeck(
                         ),
                     )
             ) {
-                ReviewCardLayers(shown, animation, pressed, compact) { drag }
+                ReviewCardLayers(shown, animation, pressed, compact, buttons) { drag }
                 DraftApplyButton(shown, canInteract) { applyAction(ApplySelection, Offset(0f, -1f)) }
             }
         },

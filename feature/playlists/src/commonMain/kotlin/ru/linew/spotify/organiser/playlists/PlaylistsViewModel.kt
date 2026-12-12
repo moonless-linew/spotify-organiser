@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.linew.spotify.organiser.reviewcore.domain.Action
+import ru.linew.spotify.organiser.reviewcore.domain.playlistName
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.created_cover_error
@@ -39,7 +40,8 @@ class PlaylistsViewModel(private val store: ReviewStore) : ViewModel() {
     }
 
     fun edit(action: Action?) {
-        currentEditor.value = PlaylistEditor(target = action)
+        val name = store.state.value.settings.playlistName(action).orEmpty()
+        currentEditor.value = PlaylistEditor(target = action, name = name)
     }
 
     fun change(value: PlaylistEditor?) {
@@ -54,7 +56,7 @@ class PlaylistsViewModel(private val store: ReviewStore) : ViewModel() {
             var target = draft.target
             try {
                 target = target ?: store.createPlaylist(draft.name)
-                draft.cover?.let { store.setPlaylistCover(target, it) }
+                store.editPlaylist(target, draft.name, draft.cover)
                 currentEditor.value = null
             } catch (cancelled: CancellationException) {
                 throw cancelled

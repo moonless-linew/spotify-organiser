@@ -23,6 +23,7 @@ import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettings
 import ru.linew.spotify.organiser.reviewcore.domain.label
 import ru.linew.spotify.organiser.strings.text
+import ru.linew.spotify.organiser.ui.components.safeHorizontalPadding
 import ru.linew.spotify.organiser.ui.icons.GestureArrow
 
 @Composable
@@ -34,7 +35,7 @@ fun GesturesScreen(settings: ReviewSettings, edit: (Direction) -> Unit, toggle: 
             Row(
                 Modifier.fillMaxWidth().testTag("gesture-${direction.name}").clickable(role = Role.Button) {
                     edit(direction)
-                }.padding(start = 16.dp, end = 20.dp),
+                }.safeHorizontalPadding().padding(start = 16.dp, end = 20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GestureArrow(direction.ordinal * 45f)

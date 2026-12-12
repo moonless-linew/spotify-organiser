@@ -13,14 +13,17 @@ import ru.linew.spotify.organiser.feature.auth.authModule
 import ru.linew.spotify.organiser.feature.onboarding.OnboardingStore
 import ru.linew.spotify.organiser.network.SpotifyAccountsApi
 import ru.linew.spotify.organiser.network.SpotifyLibraryApi
+import ru.linew.spotify.organiser.network.SpotifyPlaybackApi
 import ru.linew.spotify.organiser.network.platformHttpClient
 import ru.linew.spotify.organiser.network.spotifyWebClient
 import ru.linew.spotify.organiser.reviewcore.data.LocalReviewSettings
 import ru.linew.spotify.organiser.reviewcore.data.SpotifyLibraryMetadata
 import ru.linew.spotify.organiser.reviewcore.data.SpotifyLikedTracks
+import ru.linew.spotify.organiser.reviewcore.data.SpotifyTrackPlayer
 import ru.linew.spotify.organiser.reviewcore.domain.LikedTracksRepository
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettingsRepository
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewStorage
+import ru.linew.spotify.organiser.reviewcore.domain.TrackPlayer
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
 
 private val networkModule = module {
@@ -69,6 +72,12 @@ class AppGraph internal constructor(
             module {
                 single<ReviewSettingsRepository> {
                     LocalReviewSettings(readReviewSettings, saveReviewSettings, live = true)
+                }
+                single<TrackPlayer> {
+                    SpotifyTrackPlayer(
+                        SpotifyPlaybackApi(get()),
+                        get<SpotifyAuthStore>()::permitsPlayback
+                    )
                 }
                 single { SpotifyLibraryApi(get()) }
                 single<LikedTracksRepository> { SpotifyLikedTracks(get()) }

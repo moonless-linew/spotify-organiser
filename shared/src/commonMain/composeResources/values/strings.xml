@@ -90,4 +90,14 @@
     <string name="reset_message">All tracks will return to the deck. Your Spotify likes and playlists will stay as they are.</string>
     <string name="confirm_reset">Reset</string>
     <string name="reset_failed">Couldn’t reset history. Try again.</string>
+    <string name="edit_playlist">Edit playlist</string>
+    <string name="open_track">Open in Spotify</string>
+    <string name="play_connect">Play on active Spotify Connect device</string>
+    <string name="playback_consent">Sign in again to allow control of Spotify playback.</string>
+    <string name="playback_device">Start playback in Spotify on the device you want to use, then tap Play again.</string>
+    <string name="playback_restricted">Spotify requires Premium and a device that allows playback control.</string>
+    <string name="playback_failed">Could not start playback in Spotify. Try again.</string>
+    <string name="open_track_failed">Could not open the Spotify track link.</string>
+    <string name="pause_connect">Pause on active Spotify Connect device</string>
+    <string name="playback_unconfirmed">Spotify did not confirm the change. Check the active player and try again.</string>
 </resources>

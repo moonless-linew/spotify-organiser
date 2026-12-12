@@ -90,4 +90,14 @@
     <string name="reset_message">Todas as músicas voltarão para a pilha. Suas músicas curtidas e playlists do Spotify serão mantidas.</string>
     <string name="confirm_reset">Limpar</string>
     <string name="reset_failed">Não foi possível limpar o histórico. Tente novamente.</string>
+    <string name="edit_playlist">Editar playlist</string>
+    <string name="open_track">Abrir no Spotify</string>
+    <string name="play_connect">Reproduzir no dispositivo Spotify Connect ativo</string>
+    <string name="playback_consent">Entre novamente e permita controlar a reprodução.</string>
+    <string name="playback_device">Toque música no Spotify no dispositivo desejado e pressione reproduzir novamente.</string>
+    <string name="playback_restricted">É necessário Spotify Premium e um dispositivo que permita controlar a reprodução.</string>
+    <string name="playback_failed">Não foi possível iniciar a reprodução. Tente novamente.</string>
+    <string name="open_track_failed">Não foi possível abrir o link do Spotify.</string>
+    <string name="pause_connect">Pausar no dispositivo Spotify Connect ativo</string>
+    <string name="playback_unconfirmed">O Spotify não confirmou a alteração. Verifique o dispositivo ativo e tente novamente.</string>
 </resources>

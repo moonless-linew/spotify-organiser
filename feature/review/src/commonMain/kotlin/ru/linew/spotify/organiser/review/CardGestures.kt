@@ -19,11 +19,16 @@ internal fun Modifier.cardGestures(
     callbacks: CardGestureCallbacks
 ) = pointerInput(trackKey) {
     awaitEachGesture {
-        val down = awaitFirstDown()
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val onButton = down.isConsumed
         callbacks.onPressChanged(true)
         try {
             val selecting = callbacks.selecting()
-            val first = awaitInitialMovement(down, callbacks.move)
+            val first = if (onButton) {
+                awaitButtonDrag(down) ?: return@awaitEachGesture
+            } else {
+                awaitInitialMovement(down, callbacks.move)
+            }
             val multi = if (first == null) callbacks.hold() else selecting
             if (first == null && !multi) return@awaitEachGesture
             val change = first ?: awaitPointerEvent().changes.first { it.id == down.id }
@@ -32,6 +37,14 @@ internal fun Modifier.cardGestures(
             callbacks.onPressChanged(false)
             callbacks.move(Offset.Zero)
         }
+    }
+}
+
+private suspend fun AwaitPointerEventScope.awaitButtonDrag(down: PointerInputChange): PointerInputChange? {
+    while (true) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+        if (change == null || !change.pressed || change.isConsumed) return null
+        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) return change
     }
 }
 

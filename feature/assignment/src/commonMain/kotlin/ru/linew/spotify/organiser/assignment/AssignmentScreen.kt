@@ -1,11 +1,15 @@
 package ru.linew.spotify.organiser.assignment
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -27,13 +31,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -46,6 +50,7 @@ import ru.linew.spotify.organiser.reviewcore.domain.RemoveLike
 import ru.linew.spotify.organiser.reviewcore.domain.SkipTrack
 import ru.linew.spotify.organiser.reviewcore.domain.SpotifyPlaylist
 import ru.linew.spotify.organiser.reviewcore.domain.label
+import ru.linew.spotify.organiser.reviewcore.domain.playlistName
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.back
 import ru.linew.spotify.organiser.strings.cancel
@@ -72,21 +77,30 @@ fun AssignmentScreen(
     val back = { if (picking) picking = false else dismiss() }
     Dialog(onDismissRequest = back) {
         Surface(shape = MaterialTheme.shapes.extraLarge) {
-            AnimatedContent(picking) { showPlaylists ->
-                Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).imePadding().padding(vertical = 16.dp)) {
-                    Text(
-                        (if (showPlaylists) Res.string.pick_playlist else direction.title).text(),
-                        Modifier.padding(horizontal = 20.dp),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    if (showPlaylists) {
-                        PlaylistPicker(state, direction, retry, Modifier.weight(1f, fill = false), assign)
-                    } else {
-                        ActionChoices(direction, state, { picking = true }, assign)
+            Column(Modifier.fillMaxWidth().imePadding().height(380.dp).padding(vertical = 16.dp)) {
+                Text(
+                    (if (picking) Res.string.pick_playlist else direction.title).text(),
+                    Modifier.padding(horizontal = 20.dp),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                AnimatedContent(
+                    picking,
+                    modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
+                    transitionSpec = {
+                        val sign = if (targetState) 1 else -1
+                        slideInHorizontally { sign * it } togetherWith slideOutHorizontally { -sign * it }
+                    },
+                ) { showPlaylists ->
+                    Column(Modifier.fillMaxSize()) {
+                        if (showPlaylists) {
+                            PlaylistPicker(state, direction, retry, Modifier.weight(1f), assign)
+                        } else {
+                            ActionChoices(direction, state, { picking = true }, assign)
+                        }
                     }
-                    TextButton(back, Modifier.align(Alignment.End)) {
-                        Text((if (showPlaylists) Res.string.back else Res.string.cancel).text())
-                    }
+                }
+                TextButton(back, Modifier.align(Alignment.End)) {
+                    Text((if (picking) Res.string.back else Res.string.cancel).text())
                 }
             }
         }
@@ -124,11 +138,7 @@ private fun PlaylistPicker(
     val selected = settings.bindings.getValue(direction).action
     var query by rememberSaveable { mutableStateOf("") }
     val all = remember(settings) { settings.playlistActions }
-    fun name(action: Action): String = when (action) {
-        is LocalPlaylist -> action.name
-        is SpotifyPlaylist -> settings.spotifyPlaylists.getValue(action.id).name
-        else -> error("Expected a playlist")
-    }
+    fun name(action: Action) = settings.playlistName(action).orEmpty()
     val matches = remember(all, settings, query) { all.filter { name(it).contains(query.trim(), ignoreCase = true) } }
     OutlinedTextField(
         query,

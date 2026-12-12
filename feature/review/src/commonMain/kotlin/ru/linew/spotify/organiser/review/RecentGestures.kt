@@ -40,7 +40,7 @@ internal fun RecentGestures(state: ReviewState, canUndo: Boolean, undo: () -> Un
     val recent = remember(state.history, state.tracks) {
         state.history.indices.reversed().asSequence().flatMap { index ->
             state.history[index].gestures.entries.toList().asReversed().asSequence().map {
-                Triple(state.tracks[index].title, it.key, it.value)
+                Triple(state.tracks[index], it.key, it.value)
             }
         }
     }
@@ -75,13 +75,16 @@ internal fun RecentGestures(state: ReviewState, canUndo: Boolean, undo: () -> Un
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                track,
+                                track.title,
                                 style = MaterialTheme.typography.bodyMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                state.settings.label(action).text(),
+                                listOf(track.firstArtist, state.settings.label(action).text())
+                                    .filter(String::isNotBlank).joinToString(" · "),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

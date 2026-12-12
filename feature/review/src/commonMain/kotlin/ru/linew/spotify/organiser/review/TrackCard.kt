@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -91,7 +92,7 @@ internal fun TrackCard(
             Box(artworkModifier.aspectRatio(1.04f).clip(RoundedCornerShape(14.dp))) {
                 CoverImage(
                     if (source == null) null else request,
-                    Modifier.fillMaxSize(),
+                    Modifier.fillMaxSize().testTag("album-cover-${track.id}"),
                     noteSize = 40.dp
                 ) { image = it }
                 overlay()
@@ -116,8 +117,8 @@ internal fun TrackCard(
         }
         if (compact) {
             Row(contentEffect.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                artwork(Modifier.fillMaxWidth(.43f))
-                Column(Modifier.weight(1f).padding(start = 6.dp)) { caption() }
+                Box(Modifier.weight(1f)) { artwork(Modifier.fillMaxWidth(.86f)) }
+                Column(Modifier.weight(1f).padding(start = 24.dp)) { caption() }
             }
         } else {
             Column(contentEffect.padding(10.dp)) {

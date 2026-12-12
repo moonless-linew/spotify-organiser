@@ -90,4 +90,14 @@
     <string name="reset_message">Todas las canciones volverán al mazo. Tus canciones favoritas y playlists de Spotify se conservarán.</string>
     <string name="confirm_reset">Borrar</string>
     <string name="reset_failed">No se pudo borrar el historial. Inténtalo de nuevo.</string>
+    <string name="edit_playlist">Editar playlist</string>
+    <string name="open_track">Abrir en Spotify</string>
+    <string name="play_connect">Reproducir en el dispositivo Spotify Connect activo</string>
+    <string name="playback_consent">Vuelve a iniciar sesión y permite controlar la reproducción.</string>
+    <string name="playback_device">Pon música en Spotify en el dispositivo deseado y vuelve a pulsar reproducir.</string>
+    <string name="playback_restricted">Necesitas Spotify Premium y un dispositivo que permita controlar la reproducción.</string>
+    <string name="playback_failed">No se pudo iniciar la reproducción. Inténtalo de nuevo.</string>
+    <string name="open_track_failed">No se pudo abrir el enlace de Spotify.</string>
+    <string name="pause_connect">Pausar en el dispositivo Spotify Connect activo</string>
+    <string name="playback_unconfirmed">Spotify no confirmó el cambio. Comprueba el dispositivo activo y vuelve a intentarlo.</string>
 </resources>

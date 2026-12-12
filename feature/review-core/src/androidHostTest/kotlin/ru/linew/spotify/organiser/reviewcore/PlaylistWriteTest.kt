@@ -20,6 +20,28 @@ import kotlin.test.assertFalse
 
 class PlaylistWriteTest {
     @Test
+    fun renameUpdatesOnlyTheNameOfTheSelectedPlaylist() = runTest {
+        val transport = HttpClient(
+            MockEngine { request ->
+                assertEquals(HttpMethod.Put, request.method)
+                assertEquals("/v1/playlists/owned1", request.url.encodedPath)
+                assertEquals("Bearer demo", request.headers[HttpHeaders.Authorization])
+                val body = request.body as TextContent
+                assertEquals(ContentType.Application.Json, body.contentType.withoutParameters())
+                assertEquals(Json.parseToJsonElement("""{"name":"Late Soul"}"""), Json.parseToJsonElement(body.text))
+                respond("")
+            }
+        )
+        val client = transport.spotifyWebClient { "demo" }
+        try {
+            SpotifyLibraryApi(client).renamePlaylist("owned1", "Late Soul")
+        } finally {
+            client.close()
+            transport.close()
+        }
+    }
+
+    @Test
     fun createsPrivatePlaylistAndUploadsBase64Cover() = runTest {
         val methods = mutableListOf<HttpMethod>()
         val transport = HttpClient(

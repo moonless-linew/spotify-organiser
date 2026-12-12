@@ -44,6 +44,9 @@ internal const val LIBRARY_SCOPES =
     "user-library-read user-library-modify playlist-read-private " +
         "playlist-modify-private playlist-modify-public ugc-image-upload"
 
+private const val PLAYBACK_SCOPES = "user-modify-playback-state user-read-playback-state"
+private const val REQUESTED_SCOPES = "$LIBRARY_SCOPES $PLAYBACK_SCOPES"
+
 private fun permitsLibrary(granted: String?) =
     granted.orEmpty().split(" ").containsAll(LIBRARY_SCOPES.split(" "))
 
@@ -83,6 +86,8 @@ internal constructor(
     private var pending: AuthorizationAttempt? = null
     private val lock = Mutex()
     private var session: SpotifySession? = null
+    val permitsPlayback: Boolean get() = session?.scopes.orEmpty().split(" ").containsAll(PLAYBACK_SCOPES.split(" "))
+
     private var pendingSave = false
     private val restoration =
         scope.launch {
@@ -217,7 +222,7 @@ internal constructor(
                 parameters.append("response_type", "code")
                 parameters.append("client_id", registration.clientId)
                 parameters.append("redirect_uri", registration.redirectUri)
-                parameters.append("scope", LIBRARY_SCOPES)
+                parameters.append("scope", REQUESTED_SCOPES)
                 parameters.append("state", attempt.state)
                 parameters.append("code_challenge_method", "S256")
                 parameters.append(
@@ -265,7 +270,7 @@ internal constructor(
             try {
                 val result = accounts.exchange(registration.clientId, registration.redirectUri, code, attempt.verifier)
                 lock.withLock {
-                    val scopes = result.scope ?: LIBRARY_SCOPES
+                    val scopes = result.scope ?: REQUESTED_SCOPES
                     if (!permitsLibrary(scopes)) {
                         mutableState.value =
                             AuthState(error = ResourceText(Res.string.allow_access))

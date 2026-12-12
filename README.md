@@ -2,6 +2,8 @@
 
 # Spotify Organiser
 
+[![Try it now](docs/media/try-it-now.svg)](https://moonless-linew.github.io/spotify-organiser/)
+
 I usually hit shuffle on my Liked Songs. The tracks don’t always fit the same mood, and some of them I’d happily take out of my collection altogether. Removing one song from Liked Songs takes me three clicks in Spotify. I wanted to do it in one swipe and sort the keepers into playlists while I’m at it.
 
 This is a personal project I work on for fun and to learn **Kotlin Multiplatform (KMP)**. The Android, iOS, desktop and web apps share the review logic in Kotlin and the screens in Compose Multiplatform.
@@ -18,8 +20,6 @@ This is a personal project I work on for fun and to learn **Kotlin Multiplatform
 </table>
 
 ## Downloads
-
-[Open the web app](https://moonless-linew.github.io/spotify-organiser/) to use Spotify Organiser in your browser.
 
 All ready-to-run builds are in [GitHub Releases](https://github.com/moonless-linew/spotify-organiser/releases/latest). Grab the APK for Android, the Windows x64 installer, or the Linux amd64 package (`.deb` or `.tar.gz`).
 

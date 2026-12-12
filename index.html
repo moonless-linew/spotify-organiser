@@ -4,9 +4,55 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Spotify Organiser</title>
+  <meta name="google-site-verification" content="Yi2jtfsMBGyedzVe6G1xvJREM9sVTFu5q6-670CK74M" />
+  <title>Spotify Organiser – Sort your Liked Songs into playlists</title>
+  <meta name="description" content="Sort your Spotify Liked Songs one swipe at a time. Add tracks to playlists, remove old likes, undo a swipe and play songs through Spotify Connect.">
+  <link rel="canonical" href="https://moonless-linew.github.io/spotify-organiser/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://moonless-linew.github.io/spotify-organiser/">
+  <meta property="og:title" content="Spotify Organiser">
+  <meta property="og:description" content="Swipe through your Liked Songs, sort tracks into playlists and listen through Spotify Connect.">
+  <meta property="og:image" content="https://moonless-linew.github.io/spotify-organiser/organiser.png">
+  <meta property="og:image:alt" content="Spotify Organiser logo with a vinyl record and a stack of cards">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/png" sizes="128x128" href="favicon-cards.png">
-  <style>html,body { margin:0; width:100%; height:100%; overflow:hidden; color-scheme:light dark }</style>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Spotify Organiser",
+      "url": "https://moonless-linew.github.io/spotify-organiser/",
+      "applicationCategory": "MusicApplication",
+      "isBasedOn": {
+        "@type": "SoftwareSourceCode",
+        "codeRepository": "https://github.com/moonless-linew/spotify-organiser",
+        "programmingLanguage": "Kotlin"
+      }
+    }
+  </script>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; color-scheme: light dark }
+    #intro { position: fixed; inset: 0; display: grid; place-items: center; overflow: auto;
+      padding: 24px; background: #f4faf5; color: #142019; text-align: center; font: 1rem/1.5 system-ui, sans-serif }
+    #intro section { max-width: 26rem }
+    #intro h1 { margin: 12px 0; font-size: clamp(1.6rem, 6vw, 2rem); line-height: 1.2 }
+    #intro a { color: #106c3d; text-underline-offset: 3px }
+    @media (prefers-color-scheme: dark) {
+      #intro { background: #111713; color: #eef7ef }
+      #intro a { color: #b8f9ad }
+    }
+  </style>
 </head>
-<body><script src="host.js"></script></body>
+<body>
+  <main id="intro">
+    <section>
+      <img src="favicon-cards.png" width="72" height="72" alt="">
+      <h1>Spotify Organiser</h1>
+      <p>Swipe through your Spotify Liked Songs. Add a track to a playlist, skip it or remove it from your collection. You can undo your last swipe.</p>
+      <p><a href="https://github.com/moonless-linew/spotify-organiser">View the open-source project on GitHub</a></p>
+      <noscript>Enable JavaScript to run the web app.</noscript>
+    </section>
+  </main>
+  <script src="host.js"></script>
+</body>
 </html>

@@ -20,5 +20,17 @@ fun <T, U, R> StateFlow<T>.combineState(
     other: StateFlow<U>,
     scope: CoroutineScope,
     transform: (T, U) -> R,
-): StateFlow<R> = combine(other) { first, second -> transform(first, second) }
-    .stateIn(scope, SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MILLIS), transform(value, other.value))
+): StateFlow<R> = combineState(other, scope, { it }, transform)
+
+fun <T, U, V, R> StateFlow<T>.combineState(
+    other: StateFlow<U>,
+    scope: CoroutineScope,
+    mapSource: (T) -> V,
+    transform: (V, U) -> R,
+): StateFlow<R> = map { mapSource(it) }
+    .combine(other) { first, second -> transform(first, second) }
+    .stateIn(
+        scope,
+        SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MILLIS),
+        transform(mapSource(value), other.value)
+    )

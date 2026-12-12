@@ -83,7 +83,7 @@ class SpotifyLibraryTest {
             assertEquals(listOf("0", "50"), offsets)
             assertEquals(
                 listOf(SpotifyPlaylist("a"), SpotifyPlaylist("b")),
-                store.state.value.settings.playlistActions,
+                store.state.value.settings.catalog.playlistActions,
             )
             val bindings = store.state.value.settings.bindings
             val cardinal = setOf(Direction.North, Direction.South, Direction.West, Direction.East)
@@ -99,7 +99,7 @@ class SpotifyLibraryTest {
                 prefs.load().bindings.getValue(Direction.North).action,
             )
             store.clearSession()
-            assertTrue(store.state.value.settings.spotifyPlaylists.isEmpty())
+            assertTrue(store.state.value.settings.catalog.spotifyPlaylists.isEmpty())
         } finally {
             web.close()
             raw.close()
@@ -159,15 +159,15 @@ class SpotifyLibraryTest {
         val restored = open()
         restored.loadPage(0)
         assertNotEquals(reviewed, restored.state.value.track)
-        assertEquals(exit, restored.state.value.history.single().exit)
+        assertEquals(exit, restored.state.value.deck.history.single().exit)
         assertEquals(
             mapOf<Action, Direction?>(SkipTrack to Direction.North),
-            restored.state.value.history.single().gestures,
+            restored.state.value.deck.history.single().gestures,
         )
         account = "second"
         val other = open()
         other.loadPage(0)
-        assertTrue(other.state.value.history.isEmpty())
+        assertTrue(other.state.value.deck.history.isEmpty())
         restored.dispatch(UndoReview)
         assertEquals(reviewed, restored.state.value.track)
         assertTrue(history.load("first").isEmpty())
@@ -200,7 +200,7 @@ class SpotifyLibraryTest {
         // A previous app version kept decisions, but had no library snapshot.
         val oldTrack = track.copy(id = "old-unliked")
         val oldDecision = ReviewedCard(mapOf(RemoveLike to Direction.South), SwipeVector.up, track = oldTrack)
-        storage.history.save(account, mapOf(oldTrack.id to oldDecision))
+        storage.history.put(account, oldTrack.id, oldDecision)
         val first = store { TrackPage(original, 2, null) }
         first.loadPage(0)
         first.dispatch(SwipeCard(Direction.North))
@@ -221,35 +221,36 @@ class SpotifyLibraryTest {
         second.loadPage(0)
         assertEquals(restoredCard, second.state.value.track?.id)
         second.loadPage(2)
-        assertNotNull(second.state.value.loadError)
+        assertNotNull(second.state.value.library.error)
         assertEquals(original + oldTrack, storage.library!!.load(account))
         second.dispatch(RetryLibrary)
         fail = false
         second.loadPage(2)
         assertEquals(listOf(0, 2, 2), offsets)
-        assertEquals("Artist, Jr.", second.state.value.tracks.single { it.id == "a" }.firstArtist)
-        assertNull(second.state.value.requestedOffset)
+        assertEquals("Artist, Jr.", second.state.value.deck.tracks.single { it.id == "a" }.firstArtist)
+        assertNull(second.state.value.library.requestedOffset)
         assertEquals(restoredCard, second.state.value.track?.id)
-        assertEquals(5, second.state.value.tracks.distinctBy { it.id }.size)
-        assertEquals(2, second.state.value.history.size)
+        assertEquals(5, second.state.value.deck.tracks.distinctBy { it.id }.size)
+        assertEquals(2, second.state.value.deck.history.size)
         second.dispatch(RestartReview)
-        assertTrue(second.state.value.history.isEmpty())
+        assertTrue(second.state.value.deck.history.isEmpty())
         val reopened = store { TrackPage(listOf(song("new", 3), original.first()), 4, 2) }
         reopened.loadPage(0)
-        assertNull(reopened.state.value.requestedOffset)
-        assertEquals(5, reopened.state.value.tracks.size)
-        assertTrue(reopened.state.value.tracks.any { it.id == oldTrack.id })
-        assertTrue(reopened.state.value.history.isEmpty())
+        assertNull(reopened.state.value.library.requestedOffset)
+        assertEquals(5, reopened.state.value.deck.tracks.size)
+        assertTrue(reopened.state.value.deck.tracks.any { it.id == oldTrack.id })
+        assertTrue(reopened.state.value.deck.history.isEmpty())
         account = "bob"
         val other = store { TrackPage(emptyList(), 0, null) }
         other.loadPage(0)
-        assertTrue(other.state.value.tracks.isEmpty())
+        assertTrue(other.state.value.deck.tracks.isEmpty())
     }
 
     @Test
     fun multiSelectionRemembersEachGestureAndReadsOlderHistory() = runTest {
-        var saved = """[{"id":"legacy","x":1,"y":0,"actions":["skip"]}]"""
-        val repository = LocalReviewHistory({ saved }) { _, raw -> saved = raw }
+        val saved = """[{"id":"legacy","x":1,"y":0,"actions":["skip"]}]"""
+        val disk = mutableMapOf("account" to saved)
+        val repository = LocalReviewHistory(disk::get, disk::put)
         val old = repository.load("account")
         assertEquals(mapOf<Action, Direction?>(SkipTrack to null), old.getValue("legacy").gestures)
         val store = DefaultReviewStore(ReviewFixtures.preferences(), initialTracks = exampleTracks)
@@ -257,12 +258,12 @@ class SpotifyLibraryTest {
         store.dispatch(SwipeCard(Direction.East))
         store.dispatch(SwipeCard(Direction.South))
         store.dispatch(ApplySelection)
-        val result = store.state.value.history.single()
+        val result = store.state.value.deck.history.single()
         assertEquals(listOf(Direction.East, Direction.South), result.gestures.values.toList())
-        repository.save("account", old + ("new" to result))
+        repository.put("account", "new", result)
         assertEquals(result, repository.load("account").getValue("new"))
         store.dispatch(UndoReview)
-        assertTrue(store.state.value.history.isEmpty())
+        assertTrue(store.state.value.deck.history.isEmpty())
     }
 
     @Test
@@ -306,17 +307,17 @@ class SpotifyLibraryTest {
         try {
             val store = DefaultReviewStore(preferences, SpotifyLikedTracks(SpotifyLibraryApi(client)))
             assertNull(store.state.value.track)
-            store.loadPage(store.state.value.requestedOffset!!)
+            store.loadPage(store.state.value.library.requestedOffset!!)
             assertNull(store.state.value.track)
-            assertEquals(1, store.state.value.tracks.size)
-            store.loadPage(store.state.value.requestedOffset!!)
-            assertNotNull(store.state.value.loadError)
-            assertNull(store.state.value.requestedOffset)
+            assertEquals(1, store.state.value.deck.tracks.size)
+            store.loadPage(store.state.value.library.requestedOffset!!)
+            assertNotNull(store.state.value.library.error)
+            assertNull(store.state.value.library.requestedOffset)
             store.dispatch(RetryLibrary)
-            store.loadPage(store.state.value.requestedOffset!!)
+            store.loadPage(store.state.value.library.requestedOffset!!)
             assertEquals(listOf(0, 2, 2), offsets)
-            assertEquals(2, store.state.value.total)
-            val track = store.state.value.tracks.single { it.id == "a" }
+            assertEquals(2, store.state.value.deck.total)
+            val track = store.state.value.deck.tracks.single { it.id == "a" }
             assertEquals("First", track.title)
             assertEquals("Tyler, The Creator, Two", track.artist)
             assertEquals("Tyler, The Creator", track.firstArtist)
@@ -327,7 +328,7 @@ class SpotifyLibraryTest {
             val first = store.state.value.track
             store.dispatch(SwipeCard(Direction.North))
             assertNotEquals(first, store.state.value.track)
-            assertNull(store.state.value.nextOffset)
+            assertNull(store.state.value.library.nextOffset)
             store.dispatch(UndoReview)
             assertEquals(first, store.state.value.track)
         } finally {

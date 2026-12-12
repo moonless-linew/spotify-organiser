@@ -40,7 +40,6 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -50,9 +49,9 @@ import ru.linew.spotify.organiser.fixtures.ReviewFixtures
 import ru.linew.spotify.organiser.fixtures.ReviewFixtures.exampleTracks
 import ru.linew.spotify.organiser.navigation.ReviewHome
 import ru.linew.spotify.organiser.navigation.SignedInReview
-import ru.linew.spotify.organiser.review.ReviewScreen
-import ru.linew.spotify.organiser.review.ReviewUiMapper
-import ru.linew.spotify.organiser.review.ReviewUiState
+import ru.linew.spotify.organiser.review.presentation.ReviewUiMapper
+import ru.linew.spotify.organiser.review.presentation.ReviewUiState
+import ru.linew.spotify.organiser.review.ui.ReviewScreen
 import ru.linew.spotify.organiser.reviewcore.data.LocalReviewSettings
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.LibraryLoadException
@@ -66,7 +65,9 @@ import ru.linew.spotify.organiser.reviewcore.domain.SwipeVector
 import ru.linew.spotify.organiser.reviewcore.domain.Track
 import ru.linew.spotify.organiser.reviewcore.domain.TrackPage
 import ru.linew.spotify.organiser.reviewcore.domain.TrackPlayer
+import ru.linew.spotify.organiser.reviewcore.presentation.CardDeck
 import ru.linew.spotify.organiser.reviewcore.presentation.DefaultReviewStore
+import ru.linew.spotify.organiser.reviewcore.presentation.LibraryLoad
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewState
 import ru.linew.spotify.organiser.reviewcore.presentation.ToggleGesture
 import ru.linew.spotify.organiser.strings.LiteralText
@@ -154,8 +155,7 @@ class ReviewNavigationTest {
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(viewport.value)) {
                 Box(Modifier.fillMaxSize().testTag("review-viewport")) {
-                    val scope = androidx.compose.runtime.rememberCoroutineScope()
-                    ReviewScreen(uiState(state), { scope.launch { store.dispatch(it) } }) {}
+                    ReviewScreen(uiState(state), {}) {}
                 }
             }
         }
@@ -182,7 +182,7 @@ class ReviewNavigationTest {
         val landscape = DpSize(800.dp, 278.dp)
         val viewport = mutableStateOf(portrait)
         val track = exampleTracks.first()
-        val state = store.state.value.copy(tracks = listOf(track))
+        val state = store.state.value.copy(deck = CardDeck(listOf(track)))
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(viewport.value)) {
                 ReviewScreen(uiState(state), {}) {}
@@ -202,7 +202,7 @@ class ReviewNavigationTest {
     }
 
     @Test fun shortPhoneLandscapeKeepsTheCoverAndTitleSideBySide() {
-        val state = store.state.value.copy(tracks = listOf(exampleTracks.first().copy(title = SHORT_TITLE)))
+        val state = store.state.value.copy(deck = CardDeck(listOf(exampleTracks.first().copy(title = SHORT_TITLE))))
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(800.dp, 278.dp))) {
                 Box(Modifier.fillMaxSize().testTag("review-viewport")) { ReviewScreen(uiState(state), {}) {} }
@@ -228,7 +228,7 @@ class ReviewNavigationTest {
             )
         }
         val decision = ReviewedCard(mapOf(SkipTrack to Direction.North), SwipeVector.up)
-        val state = store.state.value.copy(tracks = tracks, history = List(40) { decision })
+        val state = store.state.value.copy(deck = CardDeck(tracks, List(40) { decision }))
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(viewport.value)) {
                 Box(Modifier.fillMaxSize().testTag("review-viewport")) { ReviewScreen(uiState(state), {}) {} }
@@ -266,7 +266,7 @@ class ReviewNavigationTest {
                 color.blue > .89f && color.red in .65f..0.82f && color.green in .64f..0.82f
             } >= 5
         }
-        compose.runOnIdle { assertTrue(store.state.value.history.isEmpty()) }
+        compose.runOnIdle { assertTrue(store.state.value.deck.history.isEmpty()) }
         card().performTouchInput { up() }
         compose.onNodeWithText(NEXT_DETAILS).assertIsDisplayed()
     }
@@ -340,7 +340,7 @@ class ReviewNavigationTest {
         card().performTouchInput { up() }
         compose.onNodeWithText("1 / 2").assertIsDisplayed()
         compose.runOnIdle {
-            val exit = store.state.value.history.single().exit
+            val exit = store.state.value.deck.history.single().exit
             assertTrue(exit.x < 0 && exit.y < 0)
         }
         compose.onNodeWithText(label(Res.string.undo)).performClick()
@@ -353,7 +353,7 @@ class ReviewNavigationTest {
         val tracks = mutableStateOf(emptyList<Track>())
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            val loading = state.copy(tracks = tracks.value, total = 60, nextOffset = 50)
+            val loading = state.copy(deck = CardDeck(tracks.value, total = 60), library = LibraryLoad(50))
             ReviewScreen(uiState(loading), {}) {}
         }
         compose.runOnIdle { tracks.value = List(50) { exampleTracks.first().copy(id = "id-$it") } }
@@ -418,8 +418,8 @@ class ReviewNavigationTest {
         openApp()
         holdCard()
         compose.runOnIdle {
-            assertEquals(null, store.state.value.draft)
-            assertTrue(store.state.value.history.isEmpty())
+            assertEquals(null, store.state.value.gestures.draft)
+            assertTrue(store.state.value.deck.history.isEmpty())
         }
         card().performTouchInput { down(percentOffset(.5f, .75f)) }
         compose.mainClock.advanceTimeBy(800)
@@ -431,8 +431,8 @@ class ReviewNavigationTest {
         }
         compose.onNodeWithText("Feeling Good").assertIsDisplayed()
         compose.runOnIdle {
-            assertEquals(null, store.state.value.draft)
-            val gestures = store.state.value.history.single().gestures
+            assertEquals(null, store.state.value.gestures.draft)
+            val gestures = store.state.value.deck.history.single().gestures
             assertEquals(mapOf(LocalPlaylist(ReviewFixtures.DRIVING) to Direction.East), gestures)
         }
         openMenu(label(Res.string.playlists))
@@ -443,7 +443,7 @@ class ReviewNavigationTest {
         compose.onNodeWithText(label(Res.string.undo_last)).performClick()
         compose.onNodeWithText(label(Res.string.undo)).performClick()
         compose.onNodeWithText("Mood Indigo").assertIsDisplayed()
-        compose.runOnIdle { assertTrue(store.state.value.history.isEmpty()) }
+        compose.runOnIdle { assertTrue(store.state.value.deck.history.isEmpty()) }
     }
 
     @Test fun newPlaylistCanReplaceSkipAndSurvivesReload() {
@@ -486,7 +486,7 @@ class ReviewNavigationTest {
             val restored = preferences.load()
             val bound = restored.bindings.getValue(Direction.North).action
             assertEquals(LocalPlaylist("Soul"), bound)
-            assertEquals("Late Soul", restored.playlistName(bound))
+            assertEquals("Late Soul", restored.catalog.playlistName(bound))
         }
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Late Soul"))
         compose.onNodeWithText("Late Soul").assertIsDisplayed()
@@ -504,7 +504,7 @@ class ReviewNavigationTest {
         val row = compose.onNode(hasText(label(Res.string.reset_history)) and hasClickAction())
         row.performTouchInput { click(Offset(width - 2.dp.toPx(), center.y)) }
         compose.onNodeWithText(label(Res.string.cancel)).performClick()
-        compose.runOnIdle { assertEquals(1, store.state.value.history.size) }
+        compose.runOnIdle { assertEquals(1, store.state.value.deck.history.size) }
         compose.onNodeWithText(label(Res.string.reset_history)).performClick()
         compose.onNodeWithText(label(Res.string.confirm_reset)).performClick()
         openMenu(label(Res.string.review))
@@ -557,8 +557,8 @@ class ReviewNavigationTest {
         compose.runOnIdle {
             assertEquals("https://open.spotify.com/track/id1", opened)
             assertEquals(listOf(false), commands)
-            assertTrue(live.state.value.history.isEmpty())
-            assertEquals(null, live.state.value.draft)
+            assertTrue(live.state.value.deck.history.isEmpty())
+            assertEquals(null, live.state.value.gestures.draft)
         }
         release.complete(Unit)
         play.performTouchInput { click() }
@@ -572,7 +572,7 @@ class ReviewNavigationTest {
         assertTrue(pause.fetchSemanticsNode().boundsInRoot.center.x > middle.center.x + 2f)
         card().performTouchInput { up() }
         compose.runOnIdle {
-            assertTrue(live.state.value.history.isEmpty())
+            assertTrue(live.state.value.deck.history.isEmpty())
             assertEquals(listOf(false, true), commands)
         }
     }

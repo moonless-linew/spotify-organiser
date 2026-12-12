@@ -58,27 +58,21 @@ internal class SyncReview(private val writer: ReviewWriter) {
         }
     }
 
-    suspend fun drainQueue(
-        decisions: MutableMap<String, ReviewedCard>,
-        checkpoint: () -> Unit,
-        save: () -> Unit,
-    ) {
-        // Persist local-only gestures again if the previous save failed.
-        if (decisions.values.none { it.pendingOperation != null }) save()
+    suspend fun drainQueue(history: ReviewHistory, checkpoint: () -> Unit) {
+        history.flush()
 
         while (true) {
-            val change = decisions.values.firstOrNull { it.pendingOperation != null } ?: break
+            val change = history.decisions.values.firstOrNull { it.pendingOperation != null } ?: break
             val id = requireNotNull(change.track).id
-
             val completed = sync(change, checkpoint) { updated ->
                 checkpoint()
-                decisions[id] = updated
-                save()
+                history.stage(id, updated)
+                history.flush()
             }
-            checkpoint()
 
-            if (change.undoing) decisions.remove(id) else decisions[id] = completed
-            save()
+            checkpoint()
+            history.stage(id, completed.takeUnless { change.undoing })
+            history.flush()
         }
     }
 

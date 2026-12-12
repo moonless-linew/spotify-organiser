@@ -9,9 +9,9 @@ import org.koin.dsl.module
 import org.koin.dsl.onClose
 import ru.linew.spotify.organiser.feature.auth.SpotifyAuthStore
 import ru.linew.spotify.organiser.feature.auth.SpotifyAuthStore.Companion.REDIRECT_URI
-import ru.linew.spotify.organiser.feature.auth.authModule
-import ru.linew.spotify.organiser.feature.onboarding.DefaultOnboardingStore
+import ru.linew.spotify.organiser.feature.auth.di.authModule
 import ru.linew.spotify.organiser.feature.onboarding.OnboardingStore
+import ru.linew.spotify.organiser.feature.onboarding.data.DefaultOnboardingStore
 import ru.linew.spotify.organiser.network.SpotifyAccountsApi
 import ru.linew.spotify.organiser.network.SpotifyLibraryApi
 import ru.linew.spotify.organiser.network.SpotifyPlaybackApi
@@ -26,14 +26,14 @@ import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettingsRepository
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewStorage
 import ru.linew.spotify.organiser.reviewcore.domain.TrackPlayer
 import ru.linew.spotify.organiser.reviewcore.presentation.DefaultReviewStore
-import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
+import ru.linew.spotify.organiser.reviewcore.presentation.ReviewSessionStore
 
 class AppGraph internal constructor(
     onboardingCompleted: Boolean,
     session: PlatformSession,
     readReviewSettings: () -> String?,
     saveReviewSettings: (String) -> Unit,
-    storage: ReviewStorage,
+    private val storage: ReviewStorage,
     saveOnboardingCompletion: () -> Unit,
 ) {
     constructor(
@@ -75,7 +75,7 @@ class AppGraph internal constructor(
                 single { SpotifyLibraryApi(get()) }
                 single<LikedTracksRepository> { SpotifyLikedTracks(get()) }
                 single { SpotifyLibraryMetadata(get()) }
-                single<ReviewStore> {
+                single<ReviewSessionStore> {
                     DefaultReviewStore(
                         get(),
                         get(),
@@ -94,14 +94,17 @@ class AppGraph internal constructor(
     internal val auth: SpotifyAuthStore
         get() = koin.get()
 
-    internal val review: ReviewStore
+    internal val review: ReviewSessionStore
         get() = koin.get()
 
     fun finishSpotifyLogin(callback: String) = auth.complete(callback)
 
     fun spotifyBrowserClosed() = auth.browserClosed()
 
-    fun close() = application.close()
+    fun close() {
+        application.close()
+        storage.history.close()
+    }
 
     private companion object {
         const val SPOTIFY_TRANSPORT = "spotifyTransport"

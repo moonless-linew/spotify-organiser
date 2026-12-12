@@ -57,12 +57,12 @@ class ReviewSyncTest {
     fun newSessionStartsWithoutSampleData() {
         val empty = DefaultReviewStore(LocalReviewSettings({ null }, {})).state.value
 
-        assertTrue(empty.tracks.isEmpty())
-        assertTrue(empty.history.isEmpty())
-        assertTrue(empty.settings.playlistActions.isEmpty())
-        assertTrue(empty.settings.spotifyPlaylists.isEmpty())
+        assertTrue(empty.deck.tracks.isEmpty())
+        assertTrue(empty.deck.history.isEmpty())
+        assertTrue(empty.settings.catalog.playlistActions.isEmpty())
+        assertTrue(empty.settings.catalog.spotifyPlaylists.isEmpty())
         assertTrue(empty.settings.bindings.values.none { it.action is LocalPlaylist })
-        assertEquals(0, empty.total)
+        assertEquals(0, empty.deck.total)
     }
 
     @Test
@@ -82,7 +82,7 @@ class ReviewSyncTest {
         assertEquals(first, restored.state.value.track)
         assertEquals(SyncState.Failed(SyncOperation.Undo), restored.state.value.sync)
         restored.dispatch(SwipeCard(Direction.North))
-        assertTrue(restored.state.value.history.isEmpty())
+        assertTrue(restored.state.value.deck.history.isEmpty())
 
         restored.dispatch(RetryReviewWrite)
         assertEquals(listOf(true), writes)
@@ -139,7 +139,7 @@ class ReviewSyncTest {
         assertEquals(SyncState.Writing(SyncOperation.Save), store.state.value.sync)
         store.dispatch(UndoReview)
         store.dispatch(RestartReview)
-        assertEquals(1, store.state.value.history.size)
+        assertEquals(1, store.state.value.deck.history.size)
 
         store.clearSession()
         val cleared = store.state.value

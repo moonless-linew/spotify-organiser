@@ -8,7 +8,7 @@ struct SpotifyOrganiserApp: App {
         secureStorage: KeychainSessionStorage(),
         readReviewSettings: { UserDefaults.standard.string(forKey: "review.settings.v1") },
         saveReviewSettings: { UserDefaults.standard.set($0, forKey: "review.settings.v1") },
-        history: HistoryStorage(
+        history: IosHistory.shared.create(
             read: { UserDefaults.standard.string(forKey: "review.history." + $0) },
             save: { UserDefaults.standard.set($1, forKey: "review.history." + $0) }
         ),

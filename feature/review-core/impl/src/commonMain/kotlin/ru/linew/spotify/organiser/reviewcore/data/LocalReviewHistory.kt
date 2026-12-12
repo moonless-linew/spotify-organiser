@@ -25,42 +25,56 @@ import ru.linew.spotify.organiser.reviewcore.domain.SyncOperation
 import ru.linew.spotify.organiser.reviewcore.domain.Track
 
 class LocalReviewHistory(
-    private val read: (String) -> String?,
-    private val write: (String, String) -> Unit,
+    private val rows: HistoryRows,
+    private val readLegacy: (String) -> String?,
 ) : ReviewHistoryRepository {
-    private var encoded = emptyMap<String, Pair<ReviewedCard, String>>()
+    constructor(read: (String) -> String?, write: (String, String) -> Unit) :
+        this(KeyValueHistoryRows(read, write), read)
 
     override fun load(account: String): Map<String, ReviewedCard> {
-        encoded = emptyMap()
-        val raw = read(account) ?: return emptyMap()
+        val records = rows.read(account)
+        if (records != null) return records.associate { decode(Json.parseToJsonElement(it).jsonObject) }
 
-        return Json.parseToJsonElement(raw).jsonArray.associate { row ->
-            val record = row.jsonObject
-            val directions = record[GESTURES] as? JsonObject
-            val actions = record.getValue(ACTIONS).jsonArray.associate {
-                val key = it.jsonPrimitive.content
-                val action = decodeAction(key)
-                val name = directions?.get(key)?.jsonPrimitive?.contentOrNull
-                action to Direction.entries.firstOrNull { it.name == name }
-            }
+        val legacy = readLegacy(account)
+        val entries = legacy?.let { Json.parseToJsonElement(it).jsonArray }.orEmpty()
+            .associate { decode(it.jsonObject) }
+        rows.migrate(account, entries.mapValues { (id, card) -> encode(id, card) })
+        return entries
+    }
 
-            val id = record.getValue(ID).jsonPrimitive.content
-            val track = (record[TRACK] as? JsonObject)?.let { decodeTrack(id, it) }
+    override fun put(account: String, id: String, card: ReviewedCard) = rows.put(account, id, encode(id, card))
 
-            id to ReviewedCard(
-                actions,
-                SwipeVector(record.getValue(X).jsonPrimitive.float, record.getValue(Y).jsonPrimitive.float),
-                track,
-                (record[CHANGES] as? JsonObject).orEmpty().map { (key, value) ->
-                    decodeAction(key) to (value.jsonPrimitive.booleanOrNull == true)
-                }.toMap(),
-                when {
-                    record[UNDOING]?.jsonPrimitive?.booleanOrNull == true -> SyncOperation.Undo
-                    record[PENDING]?.jsonPrimitive?.booleanOrNull == true -> SyncOperation.Save
-                    else -> null
-                }
-            )
+    override fun remove(account: String, id: String) = rows.remove(account, id)
+
+    override fun clear(account: String) = rows.clear(account)
+
+    override fun close() = rows.close()
+
+    private fun decode(record: JsonObject): Pair<String, ReviewedCard> {
+        val directions = record[GESTURES] as? JsonObject
+        val actions = record.getValue(ACTIONS).jsonArray.associate {
+            val key = it.jsonPrimitive.content
+            val action = decodeAction(key)
+            val name = directions?.get(key)?.jsonPrimitive?.contentOrNull
+            action to Direction.entries.firstOrNull { it.name == name }
         }
+
+        val id = record.getValue(ID).jsonPrimitive.content
+        val track = (record[TRACK] as? JsonObject)?.let { decodeTrack(id, it) }
+
+        return id to ReviewedCard(
+            actions,
+            SwipeVector(record.getValue(X).jsonPrimitive.float, record.getValue(Y).jsonPrimitive.float),
+            track,
+            (record[CHANGES] as? JsonObject).orEmpty().map { (key, value) ->
+                decodeAction(key) to (value.jsonPrimitive.booleanOrNull == true)
+            }.toMap(),
+            when {
+                record[UNDOING]?.jsonPrimitive?.booleanOrNull == true -> SyncOperation.Undo
+                record[PENDING]?.jsonPrimitive?.booleanOrNull == true -> SyncOperation.Save
+                else -> null
+            }
+        )
     }
 
     private fun decodeTrack(id: String, data: JsonObject): Track {
@@ -78,16 +92,6 @@ class LocalReviewHistory(
             sampleCover = data[SAMPLE_COVER]?.jsonPrimitive?.contentOrNull,
             coverUrl = data[COVER]?.jsonPrimitive?.contentOrNull,
         )
-    }
-
-    override fun save(account: String, decisions: Map<String, ReviewedCard>) {
-        val rows = decisions.mapValues { (id, card) ->
-            encoded[id]?.takeIf { it.first == card } ?: (card to encode(id, card))
-        }
-
-        val json = rows.values.joinToString(SEPARATOR, ARRAY_START, ARRAY_END) { it.second }
-        write(account, json)
-        encoded = rows
     }
 
     private fun encode(id: String, card: ReviewedCard) = buildJsonObject {
@@ -157,8 +161,5 @@ class LocalReviewHistory(
         const val SPOTIFY_PREFIX = "spotify:"
         const val LOCAL_PREFIX = "local:"
         const val UNKNOWN_ACTION = "Unknown review action"
-        const val SEPARATOR = ","
-        const val ARRAY_START = "["
-        const val ARRAY_END = "]"
     }
 }

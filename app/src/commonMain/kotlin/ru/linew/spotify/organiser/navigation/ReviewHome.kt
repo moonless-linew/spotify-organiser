@@ -50,15 +50,15 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
-import ru.linew.spotify.organiser.assignment.AssignmentRoute
-import ru.linew.spotify.organiser.completion.CompletionRoute
-import ru.linew.spotify.organiser.gestures.GesturesRoute
-import ru.linew.spotify.organiser.playlists.PlaylistsRoute
-import ru.linew.spotify.organiser.review.ReviewRoute
+import ru.linew.spotify.organiser.assignment.ui.AssignmentRoute
+import ru.linew.spotify.organiser.completion.ui.CompletionRoute
+import ru.linew.spotify.organiser.gestures.ui.GesturesRoute
+import ru.linew.spotify.organiser.playlists.ui.PlaylistsRoute
+import ru.linew.spotify.organiser.review.ui.ReviewRoute
 import ru.linew.spotify.organiser.reviewcore.domain.TrackPlayer
 import ru.linew.spotify.organiser.reviewcore.presentation.CancelSelection
-import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
-import ru.linew.spotify.organiser.settings.SettingsRoute
+import ru.linew.spotify.organiser.reviewcore.presentation.ReviewSessionStore
+import ru.linew.spotify.organiser.settings.ui.SettingsRoute
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.gestures
 import ru.linew.spotify.organiser.strings.menu
@@ -83,12 +83,12 @@ private enum class Destination(val title: org.jetbrains.compose.resources.String
 }
 
 @Composable
-fun ReviewHome(store: ReviewStore, player: TrackPlayer? = null, signOut: (suspend () -> Boolean)? = null) {
+fun ReviewHome(store: ReviewSessionStore, player: TrackPlayer? = null, signOut: (suspend () -> Boolean)? = null) {
     ReviewTheme { ReviewNavigation(store, player, signOut) }
 }
 
 @Composable
-private fun ReviewNavigation(store: ReviewStore, player: TrackPlayer?, signOut: (suspend () -> Boolean)?) {
+private fun ReviewNavigation(store: ReviewSessionStore, player: TrackPlayer?, signOut: (suspend () -> Boolean)?) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -244,7 +244,7 @@ private fun DrawerItem(label: String, icon: DrawerIcon, open: Boolean, selected:
 }
 
 @Composable
-private fun ReviewDestinations(store: ReviewStore, player: TrackPlayer?, nav: NavHostController) {
+private fun ReviewDestinations(store: ReviewSessionStore, player: TrackPlayer?, nav: NavHostController) {
     NavHost(nav, startDestination = Destination.Review.name, modifier = Modifier.fillMaxSize()) {
         composable(Destination.Review.name) { ReviewRoute.Content(store, player, CompletionRoute) }
         composable(Destination.Playlists.name) { PlaylistsRoute.Content(store) }

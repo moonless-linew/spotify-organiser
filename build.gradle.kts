@@ -1,4 +1,6 @@
 plugins {
+    base
+    alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.android.kmp.library) apply false
     alias(libs.plugins.kotlin.multiplatform) apply false
@@ -13,11 +15,12 @@ allprojects {
 }
 
 val detektCli by configurations.creating
-val detektFormatting by configurations.creating
+val detektPlugins by configurations.creating
 
 dependencies {
-    detektCli("io.gitlab.arturbosch.detekt:detekt-cli:1.23.8")
-    detektFormatting("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8")
+    detektCli(libs.detekt.cli)
+    detektPlugins(libs.detekt.formatting)
+    detektPlugins(project(":quality")) { isTransitive = false }
 }
 
 for ((taskName, format) in listOf("detekt" to false, "detektFormat" to true)) {
@@ -29,7 +32,7 @@ for ((taskName, format) in listOf("detekt" to false, "detektFormat" to true)) {
             } else {
                 "Check Kotlin sources with Detekt"
             }
-        classpath = detektCli + detektFormatting
+        classpath = detektCli + detektPlugins
         mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
         val modules =
             rootProject.subprojects.map { it.projectDir.resolve("src") }.filter { it.isDirectory }
@@ -56,4 +59,8 @@ for ((taskName, format) in listOf("detekt" to false, "detektFormat" to true)) {
         )
         if (format) args("--auto-correct")
     }
+}
+
+tasks.check {
+    dependsOn("detekt", ":app:desktopTest")
 }

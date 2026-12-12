@@ -32,33 +32,29 @@ internal class PlaylistManager(
         val generation = session.generation
 
         playlistLock.withLock {
-            if (generation != session.generation || (!refresh && !current.value.playlistsLoading)) {
+            if (generation != session.generation || (!refresh && !current.value.playlists.loading)) {
                 return@withLock
             }
 
-            current.value = current.value.copy(playlistsLoading = true, playlistsError = null)
+            current.value = current.value.withStatus(PlaylistLoad.Loading)
 
             runCatchingCancellable {
                 val playlists = source.playlists()
                 if (generation != session.generation) return@withLock
 
                 val latest = current.value
-                current.value = latest.copy(
-                    settings = latest.settings.withOwnedPlaylists(playlists),
-                    playlistsLoading = false,
-                    playlistsError = null,
-                )
+                val updated = latest.settings.withOwnedPlaylists(playlists)
+                current.value = latest.withSettings(updated).withStatus(PlaylistLoad.Idle)
             }.onFailure {
                 if (generation == session.generation) {
-                    current.value =
-                        current.value.copy(
-                            playlistsLoading = false,
-                            playlistsError = ResourceText(Res.string.playlist_error),
-                        )
+                    val failure = PlaylistLoad.Failed(ResourceText(Res.string.playlist_error))
+                    current.value = current.value.withStatus(failure)
                 }
             }
         }
     }
+
+    private fun ReviewState.withStatus(status: PlaylistLoad) = copy(playlists = playlists.copy(status = status))
 
     suspend fun createPlaylist(name: String): Action {
         val title = name.trim()
@@ -66,12 +62,12 @@ internal class PlaylistManager(
 
         if (metadata == null) {
             val settings = current.value.settings
-            require(settings.playlistActions.none { settings.playlistName(it).equals(title, true) })
+            require(settings.catalog.playlistActions.none { settings.catalog.playlistName(it).equals(title, true) })
 
             val next = ReviewReducer.reduce(current.value, CreateLocalPlaylist(title), shuffleOnRestart = false)
             preferences.save(next.settings)
             current.value = next
-            return LocalPlaylist(current.value.settings.playlists.last())
+            return LocalPlaylist(current.value.settings.catalog.playlists.last())
         }
 
         val generation = session.generation
@@ -82,8 +78,8 @@ internal class PlaylistManager(
             check(generation == session.generation)
 
             val latest = current.value
-            val catalog = latest.settings.spotifyPlaylists + (id to info)
-            current.value = latest.copy(settings = latest.settings.withOwnedPlaylists(catalog))
+            val catalog = latest.settings.catalog.spotifyPlaylists + (id to info)
+            current.value = latest.withSettings(latest.settings.withOwnedPlaylists(catalog))
             SpotifyPlaylist(id)
         }
     }
@@ -96,16 +92,16 @@ internal class PlaylistManager(
 
         playlistLock.withLock {
             val settings = current.value.settings
-            check(generation == session.generation && action in settings.playlistActions)
+            check(generation == session.generation && action in settings.catalog.playlistActions)
 
-            if (settings.playlistName(action) != title) {
+            if (settings.catalog.playlistName(action) != title) {
                 if (action is SpotifyPlaylist) requireNotNull(writer).renamePlaylist(action.id, title)
                 check(generation == session.generation)
 
                 val latest = current.value
                 val renamed = latest.settings.renamePlaylist(action, title)
                 if (action is LocalPlaylist) preferences.save(renamed)
-                current.value = latest.copy(settings = renamed)
+                current.value = latest.withSettings(renamed)
             }
 
             if (jpeg != null) {
@@ -113,20 +109,24 @@ internal class PlaylistManager(
                 check(generation == session.generation)
 
                 val latest = current.value
-                val covers = latest.settings.coverPreviews + (action to jpeg)
-                current.value = latest.copy(settings = latest.settings.copy(coverPreviews = covers))
+                val catalog = latest.playlists.catalog
+                val updated = catalog.copy(coverPreviews = catalog.coverPreviews + (action to jpeg))
+                current.value = latest.copy(playlists = latest.playlists.copy(catalog = updated))
             }
         }
     }
 
     private fun ReviewSettings.renamePlaylist(action: Action, title: String): ReviewSettings = when (action) {
         is SpotifyPlaylist -> {
-            val renamed = spotifyPlaylists.getValue(action.id).copy(name = title)
-            copy(spotifyPlaylists = spotifyPlaylists + (action.id to renamed))
+            val renamed = catalog.spotifyPlaylists.getValue(action.id).copy(name = title)
+            copy(catalog = catalog.copy(spotifyPlaylists = catalog.spotifyPlaylists + (action.id to renamed)))
         }
         is LocalPlaylist -> {
-            require(playlistActions.none { it != action && playlistName(it).equals(title, ignoreCase = true) })
-            copy(localPlaylistNames = localPlaylistNames + (action.name to title))
+            val duplicate = catalog.playlistActions.any {
+                it != action && catalog.playlistName(it).equals(title, ignoreCase = true)
+            }
+            require(!duplicate)
+            copy(catalog = catalog.copy(localPlaylistNames = catalog.localPlaylistNames + (action.name to title)))
         }
         else -> error(EXPECTED_PLAYLIST)
     }
@@ -152,11 +152,12 @@ internal class PlaylistManager(
             }
         }
 
-        val covers = coverPreviews.filterKeys { action ->
+        val covers = this.catalog.coverPreviews.filterKeys { action ->
             action is SpotifyPlaylist && action.id in catalog &&
-                catalog[action.id]?.coverUrl == spotifyPlaylists[action.id]?.coverUrl
+                catalog[action.id]?.coverUrl == this.catalog.spotifyPlaylists[action.id]?.coverUrl
         }
-        val next = copy(spotifyPlaylists = catalog, bindings = updated, coverPreviews = covers)
+        val owned = this.catalog.copy(spotifyPlaylists = catalog, coverPreviews = covers)
+        val next = copy(catalog = owned, bindings = updated)
         if (updated != bindings) preferences.save(next)
         return next
     }

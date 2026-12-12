@@ -40,7 +40,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "SpotifyOrganiser"
-include(":androidApp", ":app", ":testing:review-fixtures")
+include(":androidApp", ":app", ":quality", ":testing:review-fixtures")
 include(":core:common", ":core:network", ":core:resources", ":core:designsystem")
 
 val features = listOf(

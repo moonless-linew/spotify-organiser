@@ -6,8 +6,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.ComposeUIViewController
 import platform.UIKit.UIViewController
-import ru.linew.spotify.organiser.feature.auth.LoginState
-import ru.linew.spotify.organiser.feature.auth.SpotifyLoginScreen
+import ru.linew.spotify.organiser.feature.auth.presentation.LoginState
+import ru.linew.spotify.organiser.feature.auth.ui.SpotifyLoginScreen
 import ru.linew.spotify.organiser.fixtures.ReviewFixtures
 import ru.linew.spotify.organiser.fixtures.ReviewFixtures.exampleTracks
 import ru.linew.spotify.organiser.navigation.ReviewHome

@@ -7,38 +7,59 @@ internal class ReviewHistory(private val repository: ReviewHistoryRepository?) {
     var account: String? = null
         private set
 
-    val decisions = linkedMapOf<String, ReviewedCard>()
+    private val records = linkedMapOf<String, ReviewedCard>()
+    private val dirty = linkedSetOf<String>()
+    val decisions: Map<String, ReviewedCard> get() = records
 
-    fun restore(id: String) {
-        val saved = repository?.load(id).orEmpty()
-
+    fun restore(id: String, saved: Map<String, ReviewedCard>) {
+        clear()
         account = id
-        decisions.clear()
-        decisions.putAll(saved)
+        records.putAll(saved)
     }
 
-    fun save(entries: Map<String, ReviewedCard> = decisions) {
-        account?.let { repository?.save(it, entries) }
+    fun stage(id: String, card: ReviewedCard?) {
+        if (card == null) records.remove(id) else records[id] = card
+        dirty += id
+    }
+
+    fun flush() {
+        val changes = dirty.iterator()
+        while (changes.hasNext()) {
+            val id = changes.next()
+            persist(id, records[id])
+            changes.remove()
+        }
+    }
+
+    private fun persist(id: String, card: ReviewedCard?) {
+        val owner = account ?: return
+        if (card == null) repository?.remove(owner, id) else repository?.put(owner, id, card)
     }
 
     fun applyLocal(previous: ReviewState, next: ReviewState, intent: ReviewIntent) {
-        if (previous.history.size == next.history.size && intent != RestartReview) return
-
-        val updated = LinkedHashMap(decisions)
         when {
-            intent == RestartReview -> updated.clear()
-            next.history.size < previous.history.size -> updated.remove(requireNotNull(next.track).id)
-            else -> updated[requireNotNull(previous.track).id] = next.history.last()
+            intent == RestartReview -> {
+                account?.let { repository?.clear(it) }
+                records.clear()
+                dirty.clear()
+            }
+            next.deck.history.size < previous.deck.history.size -> {
+                val id = requireNotNull(next.track).id
+                persist(id, null)
+                records.remove(id)
+            }
+            next.deck.history.size > previous.deck.history.size -> {
+                val id = requireNotNull(previous.track).id
+                val card = next.deck.history.last()
+                persist(id, card)
+                records[id] = card
+            }
         }
-
-        save(updated)
-
-        decisions.clear()
-        decisions.putAll(updated)
     }
 
     fun clear() {
         account = null
-        decisions.clear()
+        records.clear()
+        dirty.clear()
     }
 }

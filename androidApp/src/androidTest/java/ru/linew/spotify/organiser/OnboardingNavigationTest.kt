@@ -15,7 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import ru.linew.spotify.organiser.feature.onboarding.OnboardingScreen
+import ru.linew.spotify.organiser.feature.onboarding.ui.OnboardingScreen
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.next
 import ru.linew.spotify.organiser.strings.story_gestures

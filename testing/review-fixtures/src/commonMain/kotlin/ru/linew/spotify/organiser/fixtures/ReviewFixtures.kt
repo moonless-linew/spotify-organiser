@@ -3,6 +3,7 @@ package ru.linew.spotify.organiser.fixtures
 import ru.linew.spotify.organiser.reviewcore.domain.Binding
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.LocalPlaylist
+import ru.linew.spotify.organiser.reviewcore.domain.PlaylistCatalog
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettings
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettingsRepository
 import ru.linew.spotify.organiser.reviewcore.domain.Track
@@ -50,7 +51,7 @@ object ReviewFixtures {
 
     val settings: ReviewSettings = ReviewSettings.initial().let { defaults ->
         defaults.copy(
-            playlists = listOf(JAZZ, DRIVING, REPEAT, EVENING, FOCUS, MORNING),
+            catalog = PlaylistCatalog(listOf(JAZZ, DRIVING, REPEAT, EVENING, FOCUS, MORNING)),
             bindings = defaults.bindings + mapOf(
                 Direction.NorthEast to Binding(LocalPlaylist(REPEAT), enabled = false),
                 Direction.East to Binding(LocalPlaylist(DRIVING)),

@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 
 plugins {
     id("organiser.compose")
+    alias(libs.plugins.sqldelight)
 }
 
 kotlin {
@@ -28,11 +29,16 @@ kotlin {
     }
 
     sourceSets {
+        androidMain.dependencies { implementation(libs.sqldelight.android) }
+        iosMain.dependencies { implementation(libs.sqldelight.native) }
+        getByName("desktopTest").dependencies { implementation(kotlin("test")) }
+
         getByName("iosSimulatorArm64Main").dependencies {
             implementation(project(":testing:review-fixtures"))
         }
 
         getByName("desktopMain").dependencies {
+            implementation(libs.sqldelight.sqlite)
             val desktopRuntime = when (val arch = providers.gradleProperty("macosArch").orNull) {
                 "arm64" -> compose.desktop.macos_arm64
                 null -> if (providers.gradleProperty("windowsPortable").isPresent) {
@@ -67,6 +73,14 @@ kotlin {
     }
 }
 
+sqldelight {
+    databases {
+        create("HistoryDatabase") {
+            packageName.set("ru.linew.spotify.organiser.history")
+        }
+    }
+}
+
 compose.desktop {
     application {
         from(kotlin.targets["desktop"])
@@ -86,6 +100,7 @@ compose.desktop {
             }
             modules(
                 "java.desktop",
+                "java.sql",
                 "java.prefs",
                 "java.naming",
                 "java.security.jgss",

@@ -28,7 +28,8 @@ fun main() = application {
             saveReviewSettings = { storage.write(HistoryStorage.SETTINGS, it) },
             storage = HistoryStorage(
                 { storage.read(HistoryStorage.HISTORY_PREFIX + it) },
-                { id, value -> storage.write(HistoryStorage.HISTORY_PREFIX + id, value) }
+                { id, value -> storage.write(HistoryStorage.HISTORY_PREFIX + id, value) },
+                storage.historyRows(),
             ).reviewStorage(),
             saveOnboardingCompletion = { storage.write(HistoryStorage.ONBOARDED, HistoryStorage.COMPLETED) },
         )

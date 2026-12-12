@@ -16,7 +16,7 @@ class DefaultReviewStore(
     private val metadata: LibraryMetadataRepository? = null,
     writer: PlaylistWriter? = null,
     storage: ReviewStorage? = null,
-) : ReviewStore {
+) : ReviewSessionStore {
     private val session = ReviewSession(initialState(initialTracks), storage?.history)
     private val importer = LibraryImporter(session, library, metadata, storage)
     private val playlists = PlaylistManager(session, preferences, metadata, writer)
@@ -44,6 +44,8 @@ class DefaultReviewStore(
         }
     }
 
+    override suspend fun updateGesture(intent: GestureIntent) = dispatch(intent)
+
     override suspend fun loadPage(offset: Int) = importer.loadPage(offset)
 
     override suspend fun loadPlaylists(refresh: Boolean) = playlists.loadPlaylists(refresh)
@@ -58,11 +60,16 @@ class DefaultReviewStore(
         session.reset(initialState(emptyList()))
     }
 
-    private fun initialState(tracks: List<Track>) = ReviewState(
-        settings = preferences.load().copy(useSpotifyCatalog = metadata != null),
-        tracks = tracks,
-        hasSpotifyCatalog = metadata != null,
-        playlistsLoading = metadata != null,
-        nextOffset = if (library != null) 0 else null,
-    )
+    private fun initialState(tracks: List<Track>): ReviewState {
+        val saved = preferences.load()
+        val catalog = saved.catalog.copy(useSpotifyCatalog = metadata != null)
+        val status = if (metadata == null) PlaylistLoad.Idle else PlaylistLoad.Loading
+
+        return ReviewState(
+            deck = CardDeck(tracks),
+            library = LibraryLoad(nextOffset = if (library != null) 0 else null),
+            playlists = ReviewPlaylists(catalog, status),
+            gestures = ReviewGestures(saved.bindings),
+        )
+    }
 }

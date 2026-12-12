@@ -14,16 +14,22 @@ class StateFlowsTest {
     fun screenStateCombinesCurrentAndSubsequentValuesFromBothSources() = runTest {
         val history = MutableStateFlow(listOf(1))
         val failure = MutableStateFlow(false)
-        val state = history.mapState(backgroundScope) { it.isNotEmpty() }
-            .combineState(failure, backgroundScope) { canReset, failed -> canReset to failed }
+        var mappings = 0
+        val state = history.combineState(failure, backgroundScope, {
+            mappings++
+            it.isNotEmpty()
+        }) { canReset, failed -> canReset to failed }
 
         assertEquals(true to false, state.value)
         val events = mutableListOf<Pair<Boolean, Boolean>>()
         backgroundScope.launch { state.collect { events.add(it) } }
         runCurrent()
 
+        val before = mappings
         failure.value = true
         runCurrent()
+        assertEquals(before, mappings)
+
         history.value = emptyList()
         runCurrent()
 

@@ -1,0 +1,32 @@
+CREATE TABLE migrated_account (
+    account TEXT NOT NULL PRIMARY KEY
+);
+
+CREATE TABLE decision (
+    position INTEGER NOT NULL PRIMARY KEY,
+    account TEXT NOT NULL,
+    track TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    UNIQUE (account, track)
+);
+
+CREATE INDEX account_order ON decision(account, position);
+
+migrated:
+SELECT count(*) FROM migrated_account WHERE account = ?;
+
+markMigrated:
+INSERT OR IGNORE INTO migrated_account(account) VALUES (?);
+
+records:
+SELECT track, payload FROM decision WHERE account = ? ORDER BY position;
+
+putRecord:
+INSERT OR REPLACE INTO decision(position, account, track, payload)
+VALUES ((SELECT position FROM decision WHERE account = :owner AND track = :id), :owner, :id, :payload);
+
+removeRecord:
+DELETE FROM decision WHERE account = ? AND track = ?;
+
+clearRecords:
+DELETE FROM decision WHERE account = ?;

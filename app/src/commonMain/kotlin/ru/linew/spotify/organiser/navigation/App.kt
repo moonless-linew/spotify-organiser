@@ -8,10 +8,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ru.linew.spotify.organiser.di.AppGraph
-import ru.linew.spotify.organiser.feature.auth.SpotifyLoginRoute
-import ru.linew.spotify.organiser.feature.onboarding.OnboardingRoute
+import ru.linew.spotify.organiser.feature.auth.ui.SpotifyLoginRoute
+import ru.linew.spotify.organiser.feature.onboarding.ui.OnboardingRoute
 import ru.linew.spotify.organiser.reviewcore.domain.TrackPlayer
-import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
+import ru.linew.spotify.organiser.reviewcore.presentation.ReviewSessionStore
 import ru.linew.spotify.organiser.ui.theme.SpotifyOrganiserTheme
 
 @Composable
@@ -43,6 +43,6 @@ private fun AppContent(graph: AppGraph, openSpotifyLogin: (String) -> Unit) {
 }
 
 @Composable
-fun SignedInReview(review: ReviewStore, player: TrackPlayer? = null, signOut: (suspend () -> Boolean)? = null) {
+fun SignedInReview(review: ReviewSessionStore, player: TrackPlayer? = null, signOut: (suspend () -> Boolean)? = null) {
     ReviewHome(review, player, signOut)
 }

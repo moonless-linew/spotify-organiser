@@ -13,23 +13,24 @@ internal class ReviewSyncQueue(private val session: ReviewSession, writer: Revie
 
     suspend fun enqueue(next: ReviewState, change: ReviewedCard) {
         val id = requireNotNull(change.track).id
-        val cards = if (change.undoing) next.history else next.history.dropLast(1) + change
-        history.decisions[id] = change
+        val cards = if (change.undoing) next.deck.history else next.deck.history.dropLast(1) + change
+        val updated = next.copy(deck = next.deck.copy(history = cards))
+        history.stage(id, change)
 
-        runCatchingCancellable { history.save() }.onFailure {
+        runCatchingCancellable { history.flush() }.onFailure {
             val failure = when (next.sync) {
                 is SyncState.Writing -> SyncState.FinishingAfterFailure
                 else -> SyncState.Failed(change.pendingOperation ?: SyncOperation.Save)
             }
-            current.value = next.copy(history = cards, sync = failure)
+            current.value = updated.copy(sync = failure)
             return
         }
 
         val operation = change.pendingOperation
         if (next.sync == SyncState.Idle && operation != null) {
-            drain(next.copy(history = cards), operation)
+            drain(updated, operation)
         } else {
-            current.value = next.copy(history = cards)
+            current.value = updated
         }
     }
 
@@ -49,7 +50,7 @@ internal class ReviewSyncQueue(private val session: ReviewSession, writer: Revie
 
         try {
             runCatchingCancellable {
-                sync.drainQueue(history.decisions, ::checkpoint) { history.save() }
+                sync.drainQueue(history, ::checkpoint)
                 checkpoint()
             }.onSuccess {
                 if (current.value.sync != SyncState.FinishingAfterFailure) result = SyncState.Idle
@@ -64,13 +65,13 @@ internal class ReviewSyncQueue(private val session: ReviewSession, writer: Revie
         intent: ReviewIntent,
         next: ReviewState,
     ): ReviewedCard? = when {
-        intent == UndoReview && previous.history.isNotEmpty() -> {
-            val last = previous.tracks[previous.history.lastIndex]
-            val decision = history.decisions[last.id] ?: previous.history.last()
+        intent == UndoReview && previous.deck.history.isNotEmpty() -> {
+            val last = previous.deck.tracks[previous.deck.history.lastIndex]
+            val decision = history.decisions[last.id] ?: previous.deck.history.last()
             decision.copy(track = last, pendingOperation = SyncOperation.Undo)
         }
-        next.history.size > previous.history.size -> {
-            val card = next.history.last()
+        next.deck.history.size > previous.deck.history.size -> {
+            val card = next.deck.history.last()
             val operation = SyncOperation.Save.takeIf { card.gestures.keys.any { it != SkipTrack } }
             card.copy(track = previous.track, pendingOperation = operation)
         }

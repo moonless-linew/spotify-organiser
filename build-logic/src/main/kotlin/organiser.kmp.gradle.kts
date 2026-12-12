@@ -20,3 +20,14 @@ kotlin {
         minSdk = 30
     }
 }
+
+val ownerPath = project.path
+if (ownerPath.startsWith(":feature:")) {
+    configurations.all {
+        dependencies.withType<ProjectDependency>().all {
+            require(!path.startsWith(":feature:") || !path.endsWith(":impl") || path == ownerPath) {
+                "$ownerPath cannot depend on $path. Use the feature API."
+            }
+        }
+    }
+}

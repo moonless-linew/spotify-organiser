@@ -25,8 +25,10 @@ data object RetryLibrary : ReviewIntent
 
 data object RetryReviewWrite : ReviewIntent
 
-data class ToggleGesture(val direction: Direction) : ReviewIntent
+sealed interface GestureIntent : ReviewIntent
 
-data class AssignGesture(val direction: Direction, val action: Action) : ReviewIntent
+data class ToggleGesture(val direction: Direction) : GestureIntent
+
+data class AssignGesture(val direction: Direction, val action: Action) : GestureIntent
 
 data class CreateLocalPlaylist(val name: String) : ReviewIntent

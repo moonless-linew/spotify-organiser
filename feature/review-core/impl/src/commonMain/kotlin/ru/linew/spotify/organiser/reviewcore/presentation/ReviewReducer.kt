@@ -1,7 +1,6 @@
 package ru.linew.spotify.organiser.reviewcore.presentation
 
 import ru.linew.spotify.organiser.reviewcore.domain.Action
-import ru.linew.spotify.organiser.reviewcore.domain.Binding
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewedCard
 import ru.linew.spotify.organiser.reviewcore.domain.SkipTrack
@@ -11,73 +10,65 @@ internal object ReviewReducer {
     fun reduce(state: ReviewState, intent: ReviewIntent, shuffleOnRestart: Boolean): ReviewState = with(state) {
         when (intent) {
             RetryReviewWrite -> this
-            RetryLibrary -> retryImport()
+            RetryLibrary -> copy(library = library.retry())
             HoldCard -> beginSelection()
-            CancelSelection -> copy(selectedGestures = null)
-            ApplySelection -> commit(selectedGestures.orEmpty())
-            UndoReview ->
-                copy(history = history.dropLast(1), selectedGestures = null)
-            RestartReview ->
-                copy(
-                    history = emptyList(),
-                    selectedGestures = null,
-                    tracks = restartedTracks(shuffleOnRestart),
-                )
+            CancelSelection -> select(null)
+            ApplySelection -> commit(gestures.selection.orEmpty())
+            UndoReview -> withDeck(deck.copy(history = deck.history.dropLast(1)))
+            RestartReview -> withDeck(deck.restart(shuffleOnRestart))
             is SwipeCard -> swipe(intent)
             is ToggleGesture -> {
                 val binding = settings.bindings.getValue(intent.direction)
-                withBinding(intent.direction, binding.copy(enabled = !binding.enabled))
+                copy(gestures = gestures.update(intent.direction, binding.copy(enabled = !binding.enabled)))
             }
             is AssignGesture -> {
-                if (!settings.available(intent.action)) return this
-                withBinding(
-                    intent.direction,
-                    settings.bindings.getValue(intent.direction).copy(action = intent.action),
-                )
+                if (!settings.catalog.available(intent.action)) return this
+                val binding = gestures.bindings.getValue(intent.direction).copy(action = intent.action)
+                copy(gestures = gestures.update(intent.direction, binding))
             }
             is CreateLocalPlaylist -> createLocalPlaylist(intent.name.trim())
         }
     }
 
-    private fun ReviewState.restartedTracks(shuffle: Boolean) = if (shuffle) tracks.shuffled() else tracks
+    private fun ReviewState.withDeck(next: CardDeck) = copy(deck = next, gestures = gestures.copy(selection = null))
+
+    private fun ReviewState.select(actions: Map<Action, Direction>?) = copy(
+        gestures = gestures.copy(selection = actions)
+    )
 
     private fun ReviewState.beginSelection(): ReviewState {
-        val enabled = settings.bindings.values.any { it.enabled && settings.available(it.action) }
+        val enabled = settings.bindings.values.any { it.enabled && settings.catalog.available(it.action) }
         return if (track != null && enabled) {
-            copy(selectedGestures = selectedGestures.orEmpty())
+            select(gestures.selection.orEmpty())
         } else {
             this
         }
     }
 
     private fun ReviewState.createLocalPlaylist(name: String): ReviewState {
-        val duplicate = settings.playlistActions.any { settings.playlistName(it).equals(name, true) }
+        val catalog = playlists.catalog
+        val duplicate = catalog.playlistActions.any { catalog.playlistName(it).equals(name, true) }
         if (name.isEmpty() || name.length > MAX_PLAYLIST_NAME_LENGTH || duplicate) return this
 
-        val id = generateSequence(name) { it + '#' }.first { it !in settings.playlists }
-        val names = if (id == name) settings.localPlaylistNames else settings.localPlaylistNames + (id to name)
-        return copy(settings = settings.copy(playlists = settings.playlists + id, localPlaylistNames = names))
+        val id = generateSequence(name) { it + '#' }.first { it !in catalog.playlists }
+        val names = if (id == name) catalog.localPlaylistNames else catalog.localPlaylistNames + (id to name)
+        val updated = catalog.copy(playlists = catalog.playlists + id, localPlaylistNames = names)
+        return copy(playlists = playlists.copy(catalog = updated))
     }
 
     private fun ReviewState.swipe(intent: SwipeCard): ReviewState {
         val binding = settings.bindings.getValue(intent.direction)
-        if (!binding.enabled || !settings.available(binding.action) || track == null) return this
+        if (!binding.enabled || !settings.catalog.available(binding.action) || track == null) return this
 
-        val draft = selectedGestures
+        val draft = gestures.selection
         val action = binding.action
         return when {
             draft == null -> commit(mapOf(action to intent.direction), intent.exit)
             action == SkipTrack -> commit(draft, intent.exit)
-            action in draft -> copy(selectedGestures = draft - action)
-            else -> copy(selectedGestures = draft + (action to intent.direction))
+            action in draft -> select(draft - action)
+            else -> select(draft + (action to intent.direction))
         }
     }
-
-    private fun ReviewState.withBinding(direction: Direction, binding: Binding) =
-        copy(
-            settings = settings.copy(bindings = settings.bindings + (direction to binding.copy(autoPlaylist = false))),
-            selectedGestures = null,
-        )
 
     private fun ReviewState.commit(
         actions: Map<Action, Direction>,
@@ -86,20 +77,14 @@ internal object ReviewReducer {
         if (actions.isEmpty() || track == null) {
             this
         } else {
-            copy(history = history + ReviewedCard(actions, exit), selectedGestures = null)
+            withDeck(deck.copy(history = deck.history + ReviewedCard(actions, exit)))
         }
-
-    private fun ReviewState.retryImport() = if (refreshOffset != null) {
-        copy(loadError = null)
-    } else {
-        copy(loadError = null, nextOffset = nextOffset ?: 0)
-    }
 
     fun accepts(state: ReviewState, intent: ReviewIntent): Boolean = when (intent) {
         is AssignGesture, is ToggleGesture, is CreateLocalPlaylist, CancelSelection -> true
         RetryLibrary -> state.acceptsSwipes
-        UndoReview, RestartReview -> state.nextOffset == null && state.sync == SyncState.Idle
-        HoldCard, ApplySelection, is SwipeCard -> state.nextOffset == null && state.acceptsSwipes
+        UndoReview, RestartReview -> !state.library.importing && state.sync == SyncState.Idle
+        HoldCard, ApplySelection, is SwipeCard -> !state.library.importing && state.acceptsSwipes
         RetryReviewWrite -> state.sync is SyncState.Failed
     }
 }

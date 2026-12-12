@@ -1,7 +1,10 @@
 package ru.linew.spotify.organiser.desktop
 
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.microsoft.credentialstorage.StorageProvider
 import com.microsoft.credentialstorage.model.StoredCredential
+import ru.linew.spotify.organiser.history.HistoryDatabase
+import ru.linew.spotify.organiser.history.SqlHistoryRows
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -16,6 +19,11 @@ internal class DesktopStorage {
     private val root = Path.of(System.getProperty(USER_HOME), APP_DIRECTORY)
     private val vault by lazy {
         checkNotNull(StorageProvider.getCredentialStorage(true, StorageProvider.SecureOption.REQUIRED))
+    }
+
+    fun historyRows() = SqlHistoryRows {
+        val path = Files.createDirectories(root).resolve(SqlHistoryRows.FILE_NAME)
+        JdbcSqliteDriver(JDBC_PREFIX + path, schema = HistoryDatabase.Schema)
     }
 
     private fun path(key: String): Path {
@@ -88,6 +96,7 @@ internal class DesktopStorage {
     }
 
     private companion object {
+        const val JDBC_PREFIX = "jdbc:sqlite:"
         const val USER_HOME = "user.home"
         const val APP_DIRECTORY = ".spotify-organiser"
         const val DIGEST = "SHA-256"

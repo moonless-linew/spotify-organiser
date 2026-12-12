@@ -16,7 +16,13 @@ complexity:
     # Composable callbacks carry user events back to the screen ViewModel.
     ignoreAnnotated: ['Composable']
   LongMethod:
-    # Compose screen trees and end-to-end tests describe one flow.
-    ignoreAnnotated: ['Composable', 'Test']
+    threshold: 60
+    ignoreAnnotated: ['Test']
   TooManyFunctions:
     ignoreAnnotatedFunctions: ['Preview', 'ScreenPreview']
+architecture:
+  active: true
+  ScreenContract:
+    active: true
+  SafeCatching:
+    active: true

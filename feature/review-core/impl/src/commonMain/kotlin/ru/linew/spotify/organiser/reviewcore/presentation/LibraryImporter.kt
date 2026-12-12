@@ -1,7 +1,9 @@
 package ru.linew.spotify.organiser.reviewcore.presentation
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import ru.linew.spotify.organiser.common.runCatchingCancellable
 import ru.linew.spotify.organiser.reviewcore.domain.LibraryLoadException
 import ru.linew.spotify.organiser.reviewcore.domain.LibraryMetadataRepository
@@ -31,7 +33,7 @@ internal class LibraryImporter(
         val generation = session.generation
 
         pageLock.withLock {
-            if (generation != session.generation || current.value.requestedOffset != offset) {
+            if (generation != session.generation || current.value.library.requestedOffset != offset) {
                 return@withLock
             }
 
@@ -56,7 +58,7 @@ internal class LibraryImporter(
                 val message =
                     (e as? LibraryLoadException)?.userMessage
                         ?: ResourceText(Res.string.tracks_error)
-                current.value = current.value.copy(loadError = message)
+                current.value = current.value.copy(library = current.value.library.copy(error = message))
             }
         }
     }
@@ -66,9 +68,10 @@ internal class LibraryImporter(
 
         val id = if (storage != null) requireNotNull(metadata).accountId() else null
         val saved = id?.let { storage?.library?.load(it) }
+        val records = withContext(Dispatchers.Default) { id?.let { storage?.history?.load(it) }.orEmpty() }
         if (generation != session.generation) return
 
-        if (id != null) history.restore(id)
+        if (id != null) history.restore(id, records)
         val batch = LibraryImport(saved)
         importing = batch
         if (saved != null) current.value = batch.restore(current.value, history.decisions)

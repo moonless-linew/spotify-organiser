@@ -15,6 +15,7 @@ import ru.linew.spotify.organiser.common.tryCatching
 import ru.linew.spotify.organiser.reviewcore.domain.Binding
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.LocalPlaylist
+import ru.linew.spotify.organiser.reviewcore.domain.PlaylistCatalog
 import ru.linew.spotify.organiser.reviewcore.domain.RemoveLike
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettings
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettingsRepository
@@ -44,12 +45,8 @@ class LocalReviewSettings(
             if (legacy && binding.action is LocalPlaylist) defaults.bindings.getValue(direction) else binding
         }
 
-        return ReviewSettings(
-            playlists = names,
-            bindings = bindings,
-            localPlaylistNames = (root[PLAYLIST_NAMES] as? JsonObject).orEmpty()
-                .mapValues { it.value.jsonPrimitive.content },
-        )
+        val labels = (root[PLAYLIST_NAMES] as? JsonObject).orEmpty().mapValues { it.value.jsonPrimitive.content }
+        return ReviewSettings(bindings, PlaylistCatalog(playlists = names, localPlaylistNames = labels))
     }
 
     private fun decodeBinding(row: JsonObject, names: List<String>): Binding {
@@ -69,12 +66,12 @@ class LocalReviewSettings(
 
     override fun save(settings: ReviewSettings) {
         val directions = Direction.entries.map { direction ->
-            encodeBinding(settings.bindings.getValue(direction), settings.playlists)
+            encodeBinding(settings.bindings.getValue(direction), settings.catalog.playlists)
         }
         val record = buildJsonObject {
             put(VERSION, 2)
-            put(PLAYLIST_NAMES, JsonObject(settings.localPlaylistNames.mapValues { JsonPrimitive(it.value) }))
-            put(PLAYLISTS, JsonArray(settings.playlists.map(::JsonPrimitive)))
+            put(PLAYLIST_NAMES, JsonObject(settings.catalog.localPlaylistNames.mapValues { JsonPrimitive(it.value) }))
+            put(PLAYLISTS, JsonArray(settings.catalog.playlists.map(::JsonPrimitive)))
             put(DIRECTIONS, JsonArray(directions))
         }
 

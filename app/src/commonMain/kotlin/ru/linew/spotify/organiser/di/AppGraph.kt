@@ -7,9 +7,10 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.dsl.onClose
-import ru.linew.spotify.organiser.feature.auth.REDIRECT_URI
 import ru.linew.spotify.organiser.feature.auth.SpotifyAuthStore
+import ru.linew.spotify.organiser.feature.auth.SpotifyAuthStore.Companion.REDIRECT_URI
 import ru.linew.spotify.organiser.feature.auth.authModule
+import ru.linew.spotify.organiser.feature.onboarding.DefaultOnboardingStore
 import ru.linew.spotify.organiser.feature.onboarding.OnboardingStore
 import ru.linew.spotify.organiser.network.SpotifyAccountsApi
 import ru.linew.spotify.organiser.network.SpotifyLibraryApi
@@ -24,16 +25,8 @@ import ru.linew.spotify.organiser.reviewcore.domain.LikedTracksRepository
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettingsRepository
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewStorage
 import ru.linew.spotify.organiser.reviewcore.domain.TrackPlayer
+import ru.linew.spotify.organiser.reviewcore.presentation.DefaultReviewStore
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
-
-private val networkModule = module {
-    val transport = named("spotifyTransport")
-    single(transport) { platformHttpClient() } onClose { it?.close() }
-    single { SpotifyAccountsApi(get(transport)) }
-    single {
-        get<HttpClient>(transport).spotifyWebClient(get<SpotifyAuthStore>()::tokenForRequest)
-    } onClose { it?.close() }
-}
 
 class AppGraph internal constructor(
     onboardingCompleted: Boolean,
@@ -63,7 +56,7 @@ class AppGraph internal constructor(
         saveOnboardingCompletion = saveOnboardingCompletion,
     )
 
-    internal val onboarding = OnboardingStore(onboardingCompleted, saveOnboardingCompletion)
+    internal val onboarding: OnboardingStore = DefaultOnboardingStore(onboardingCompleted, saveOnboardingCompletion)
 
     private val application = koinApplication {
         modules(
@@ -82,8 +75,8 @@ class AppGraph internal constructor(
                 single { SpotifyLibraryApi(get()) }
                 single<LikedTracksRepository> { SpotifyLikedTracks(get()) }
                 single { SpotifyLibraryMetadata(get()) }
-                single {
-                    ReviewStore(
+                single<ReviewStore> {
+                    DefaultReviewStore(
                         get(),
                         get(),
                         metadata = get<SpotifyLibraryMetadata>(),
@@ -109,4 +102,17 @@ class AppGraph internal constructor(
     fun spotifyBrowserClosed() = auth.browserClosed()
 
     fun close() = application.close()
+
+    private companion object {
+        const val SPOTIFY_TRANSPORT = "spotifyTransport"
+
+        val networkModule = module {
+            val transport = named(SPOTIFY_TRANSPORT)
+            single(transport) { platformHttpClient() } onClose { it?.close() }
+            single { SpotifyAccountsApi(get(transport)) }
+            single {
+                get<HttpClient>(transport).spotifyWebClient(get<SpotifyAuthStore>()::tokenForRequest)
+            } onClose { it?.close() }
+        }
+    }
 }

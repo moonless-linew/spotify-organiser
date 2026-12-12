@@ -6,31 +6,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.ComposeUIViewController
 import platform.UIKit.UIViewController
-import ru.linew.spotify.organiser.feature.auth.AuthState
+import ru.linew.spotify.organiser.feature.auth.LoginState
 import ru.linew.spotify.organiser.feature.auth.SpotifyLoginScreen
+import ru.linew.spotify.organiser.fixtures.ReviewFixtures
+import ru.linew.spotify.organiser.fixtures.ReviewFixtures.exampleTracks
 import ru.linew.spotify.organiser.navigation.ReviewHome
-import ru.linew.spotify.organiser.reviewcore.data.LocalReviewSettings
-import ru.linew.spotify.organiser.reviewcore.domain.exampleTracks
-import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
+import ru.linew.spotify.organiser.reviewcore.presentation.DefaultReviewStore
 import ru.linew.spotify.organiser.ui.theme.SpotifyOrganiserTheme
 
 fun reviewDemoController(): UIViewController = ComposeUIViewController {
     var signedIn by remember { mutableStateOf(true) }
     if (!signedIn) {
         SpotifyOrganiserTheme {
-            SpotifyLoginScreen(AuthState()) { signedIn = true }
+            SpotifyLoginScreen(LoginState()) { signedIn = true }
         }
         return@ComposeUIViewController
     }
     val store = remember {
         val tracks = exampleTracks + listOf(
-            exampleTracks.first().copy(id = "demo-long", title = "Live at the Village Vanguard — Evening Session"),
-            exampleTracks.last().copy(id = "demo-short", title = "Encore")
+            exampleTracks.first().copy(id = DemoCard.LONG_ID, title = DemoCard.LONG_TITLE),
+            exampleTracks.last().copy(id = DemoCard.SHORT_ID, title = DemoCard.SHORT_TITLE)
         )
-        ReviewStore(LocalReviewSettings({ null }, {}), initialTracks = tracks)
+        DefaultReviewStore(ReviewFixtures.preferences(), initialTracks = tracks)
     }
     ReviewHome(store) {
         signedIn = false
         true
     }
+}
+
+private object DemoCard {
+    const val LONG_ID = "demo-long"
+    const val LONG_TITLE = "Live at the Village Vanguard — Evening Session"
+    const val SHORT_ID = "demo-short"
+    const val SHORT_TITLE = "Encore"
 }

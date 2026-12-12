@@ -2,12 +2,13 @@ package ru.linew.spotify.organiser
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.net.toUri
+import ru.linew.spotify.organiser.common.tryCatching
 import ru.linew.spotify.organiser.navigation.App
 
 class MainActivity : ComponentActivity() {
@@ -30,9 +31,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openSpotifyLogin(url: String) {
-        try {
-            CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(url))
-        } catch (_: ActivityNotFoundException) {
+        tryCatching {
+            CustomTabsIntent.Builder().build().launchUrl(this, url.toUri())
+        }.onFailure { failure ->
+            if (failure !is ActivityNotFoundException) throw failure
             graph.spotifyBrowserClosed()
         }
     }

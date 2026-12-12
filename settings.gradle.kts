@@ -40,9 +40,21 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "SpotifyOrganiser"
-include(":androidApp", ":app")
-include(":core:network", ":core:resources", ":core:designsystem")
-include(":feature:onboarding", ":feature:auth")
-include(":feature:review-core", ":feature:review", ":feature:completion")
-include(":feature:settings")
-include(":feature:gestures", ":feature:assignment", ":feature:playlists")
+include(":androidApp", ":app", ":testing:review-fixtures")
+include(":core:common", ":core:network", ":core:resources", ":core:designsystem")
+
+val features = listOf(
+    "onboarding",
+    "auth",
+    "review-core",
+    "review",
+    "completion",
+    "settings",
+    "gestures",
+    "assignment",
+    "playlists",
+)
+
+features.forEach { feature ->
+    include(":feature:$feature:api", ":feature:$feature:impl")
+}

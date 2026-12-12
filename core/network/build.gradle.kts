@@ -7,6 +7,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(project(":core:common"))
             api(libs.ktor.client.core)
             implementation(libs.kotlinx.json)
         }

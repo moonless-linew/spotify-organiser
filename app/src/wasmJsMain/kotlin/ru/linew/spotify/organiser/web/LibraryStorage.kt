@@ -14,12 +14,17 @@ private external fun saveLibrary(id: String, value: String, ok: () -> Unit, fail
 
 internal suspend fun loadLibrary(id: String): String? = suspendCoroutine { result ->
     readLibrary(id, result::resume) {
-        result.resumeWithException(IllegalStateException("Could not read the saved collection"))
+        result.resumeWithException(IllegalStateException(LibraryErrors.READ_ERROR))
     }
 }
 
 internal suspend fun storeLibrary(id: String, value: String): Unit = suspendCoroutine { result ->
     saveLibrary(id, value, { result.resume(Unit) }) {
-        result.resumeWithException(IllegalStateException("Could not save the collection"))
+        result.resumeWithException(IllegalStateException(LibraryErrors.WRITE_ERROR))
     }
+}
+
+private object LibraryErrors {
+    const val READ_ERROR = "Could not read the saved collection"
+    const val WRITE_ERROR = "Could not save the collection"
 }

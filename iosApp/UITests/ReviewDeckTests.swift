@@ -68,11 +68,11 @@ final class ReviewDeckTests: XCTestCase {
         XCTAssertTrue(element("Cancelar").waitForExistence(timeout: 4))
         app.buttons["choose-playlist"].tap()
         XCTAssertTrue(element("Elegir una playlist").waitForExistence(timeout: 4))
-        let playlist = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Ночной джаз")).firstMatch
+        let playlist = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Late Night Jazz")).firstMatch
         XCTAssertTrue(playlist.waitForExistence(timeout: 4))
         playlist.tap()
         XCTAssertTrue(app.buttons["gesture-North"].waitForExistence(timeout: 4))
         app.buttons["gesture-North"].tap()
-        XCTAssertTrue(app.buttons["choose-playlist"].label.contains("Ночной джаз"))
+        XCTAssertTrue(app.buttons["choose-playlist"].label.contains("Late Night Jazz"))
     }
 }

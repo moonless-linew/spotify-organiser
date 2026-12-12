@@ -25,9 +25,9 @@ class SpotifyReviewApi(private val client: HttpClient) {
     suspend fun setLiked(trackId: String, liked: Boolean) {
         val uri = trackUri(trackId)
         val response = if (liked) {
-            client.put("me/library") { parameter("uris", uri) }
+            client.put(LIBRARY) { parameter(URIS, uri) }
         } else {
-            client.delete("me/library") { parameter("uris", uri) }
+            client.delete(LIBRARY) { parameter(URIS, uri) }
         }
         checkResponse(response)
     }
@@ -38,17 +38,17 @@ class SpotifyReviewApi(private val client: HttpClient) {
         var count = 0
         do {
             val response = client.get(playlistItems(id)) {
-                parameter("limit", PAGE_SIZE)
-                parameter("offset", offset)
-                parameter("fields", "next,items(item(uri))")
+                parameter(LIMIT, PAGE_SIZE)
+                parameter(OFFSET, offset)
+                parameter(FIELDS, MEMBERSHIP_FIELDS)
             }
             checkResponse(response)
             val page = Json.parseToJsonElement(response.bodyAsText()).jsonObject
-            count += page.getValue("items").jsonArray.count { row ->
-                val item = (row as? JsonObject)?.get("item") as? JsonObject
-                item?.get("uri")?.jsonPrimitive?.contentOrNull == uri
+            count += page.getValue(ITEMS).jsonArray.count { row ->
+                val item = (row as? JsonObject)?.get(ITEM) as? JsonObject
+                item?.get(URI)?.jsonPrimitive?.contentOrNull == uri
             }
-            offset = nextOffset(page, offset) ?: return count
+            offset = SpotifyLibraryApi.nextOffset(page, offset) ?: return count
         } while (count < 2)
         return count
     }
@@ -58,14 +58,14 @@ class SpotifyReviewApi(private val client: HttpClient) {
         val response = if (add) {
             client.post(playlistItems(id)) {
                 contentType(ContentType.Application.Json)
-                setBody(buildJsonObject { putJsonArray("uris") { add(uri) } }.toString())
+                setBody(buildJsonObject { putJsonArray(URIS) { add(uri) } }.toString())
             }
         } else {
             client.delete(playlistItems(id)) {
                 contentType(ContentType.Application.Json)
                 setBody(
                     buildJsonObject {
-                        putJsonArray("items") { add(buildJsonObject { put("uri", uri) }) }
+                        putJsonArray(ITEMS) { add(buildJsonObject { put(URI, uri) }) }
                     }.toString()
                 )
             }
@@ -75,11 +75,26 @@ class SpotifyReviewApi(private val client: HttpClient) {
 
     private fun trackUri(id: String): String {
         require(id.isNotEmpty() && id.all { it.isLetterOrDigit() })
-        return "spotify:track:$id"
+        return TRACK_PREFIX + id
     }
 
     private fun playlistItems(id: String): String {
         require(id.isNotEmpty() && id.all { it.isLetterOrDigit() })
-        return "playlists/$id/items"
+        return PLAYLIST_PREFIX + id + ITEMS_SUFFIX
+    }
+
+    private companion object {
+        const val URIS = "uris"
+        const val LIMIT = "limit"
+        const val OFFSET = "offset"
+        const val FIELDS = "fields"
+        const val ITEMS = "items"
+        const val ITEM = "item"
+        const val URI = "uri"
+        const val LIBRARY = "me/library"
+        const val MEMBERSHIP_FIELDS = "next,items(item(uri))"
+        const val TRACK_PREFIX = "spotify:track:"
+        const val PLAYLIST_PREFIX = "playlists/"
+        const val ITEMS_SUFFIX = "/items"
     }
 }

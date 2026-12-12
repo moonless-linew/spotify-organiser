@@ -38,17 +38,18 @@ class SpotifyLibraryApi(private val client: HttpClient) {
         val response =
             client.get(path) {
                 if (offset != null) {
-                    parameter("limit", limit)
-                    parameter("offset", offset)
+                    parameter(LIMIT, limit)
+                    parameter(OFFSET, offset)
                 }
             }
+
         checkResponse(response)
         return Json.parseToJsonElement(response.bodyAsText()).jsonObject
     }
 
     suspend fun accountId(): String {
-        val profile = get("me")
-        return listOf("account_id", "id").firstNotNullOf {
+        val profile = get(PROFILE)
+        return listOf(ACCOUNT_ID, ID).firstNotNullOf {
             profile[it]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
         }
     }
@@ -56,79 +57,88 @@ class SpotifyLibraryApi(private val client: HttpClient) {
     suspend fun ownedPlaylists(): List<SavedPlaylist> {
         val ownerId =
             requireNotNull(
-                get("me")["id"]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
+                get(PROFILE)[ID]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
             )
+
         val result = mutableMapOf<String, SavedPlaylist>()
         var offset = 0
+
         while (true) {
-            val page = get("me/playlists", offset)
-            for (item in page.getValue("items").jsonArray) {
+            val page = get(OWN_PLAYLISTS, offset)
+            for (item in page.getValue(ITEMS).jsonArray) {
                 ownedPlaylist(item, ownerId)?.let { result[it.id] = it }
             }
             offset = nextOffset(page, offset) ?: break
         }
+
         return result.values.toList()
     }
 
     private fun ownedPlaylist(item: JsonElement, ownerId: String): SavedPlaylist? {
         val data = item as? JsonObject
-        val owner = data?.get("owner") as? JsonObject
-        val id = data?.get("id")?.jsonPrimitive?.contentOrNull
-        val name = data?.get("name")?.jsonPrimitive?.contentOrNull
+        val owner = data?.get(OWNER) as? JsonObject
+        val id = data?.get(ID)?.jsonPrimitive?.contentOrNull
+        val name = data?.get(NAME)?.jsonPrimitive?.contentOrNull
         if (
-            owner?.get("id")?.jsonPrimitive?.contentOrNull != ownerId ||
+            owner?.get(ID)?.jsonPrimitive?.contentOrNull != ownerId ||
             id.isNullOrBlank() ||
             name == null
         ) {
             return null
         }
+
         return SavedPlaylist(
             id,
             name,
-            owner["display_name"]?.jsonPrimitive?.contentOrNull ?: ownerId,
-            coverUrl(data?.get("images")),
+            owner[DISPLAY_NAME]?.jsonPrimitive?.contentOrNull ?: ownerId,
+            coverUrl(data?.get(IMAGES)),
         )
     }
 
     suspend fun createPrivatePlaylist(name: String): SavedPlaylist {
         val response =
-            client.post("me/playlists") {
+            client.post(OWN_PLAYLISTS) {
                 contentType(ContentType.Application.Json)
                 setBody(
                     buildJsonObject {
-                        put("name", name)
-                        put("public", false)
+                        put(NAME, name)
+                        put(PUBLIC, false)
                     }
                         .toString()
                 )
             }
+
         checkResponse(response)
         val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
-        val owner = body["owner"] as? JsonObject
+        val owner = body[OWNER] as? JsonObject
+
         return SavedPlaylist(
-            body.getValue("id").jsonPrimitive.content,
-            body["name"]?.jsonPrimitive?.contentOrNull ?: name,
-            owner?.get("display_name")?.jsonPrimitive?.contentOrNull,
-            coverUrl(body["images"]),
+            body.getValue(ID).jsonPrimitive.content,
+            body[NAME]?.jsonPrimitive?.contentOrNull ?: name,
+            owner?.get(DISPLAY_NAME)?.jsonPrimitive?.contentOrNull,
+            coverUrl(body[IMAGES]),
         )
     }
 
     suspend fun renamePlaylist(id: String, name: String) {
         require(id.isNotEmpty() && id.all { it.isLetterOrDigit() })
+
         checkResponse(
-            client.put("playlists/$id") {
+            client.put(PLAYLIST_PREFIX + id) {
                 contentType(ContentType.Application.Json)
-                setBody(buildJsonObject { put("name", name) }.toString())
+                setBody(buildJsonObject { put(NAME, name) }.toString())
             }
         )
     }
 
     suspend fun uploadPlaylistCover(id: String, jpeg: ByteArray) {
         require(id.isNotEmpty() && id.all { it.isLetterOrDigit() })
+
         val encoded = Base64.Default.encode(jpeg)
         require(jpeg.isNotEmpty() && encoded.length <= MAX_COVER_BASE64_BYTES)
+
         checkResponse(
-            client.put("playlists/$id/images") {
+            client.put(PLAYLIST_PREFIX + id + IMAGES_SUFFIX) {
                 contentType(ContentType.Image.JPEG)
                 setBody(encoded)
             }
@@ -137,38 +147,72 @@ class SpotifyLibraryApi(private val client: HttpClient) {
 
     private fun coverUrl(images: JsonElement?): String? =
         (images as? JsonArray).orEmpty().firstNotNullOfOrNull {
-            (it as? JsonObject)?.get("url")?.jsonPrimitive?.contentOrNull?.takeIf { url ->
-                url.startsWith("https://")
+            (it as? JsonObject)?.get(URL)?.jsonPrimitive?.contentOrNull?.takeIf { url ->
+                url.startsWith(SECURE_URL)
             }
         }
 
     suspend fun savedTracks(offset: Int): SavedTracksPage {
-        val page = get("me/tracks", offset)
+        val page = get(LIKED_TRACKS, offset)
         val tracks =
-            page.getValue("items").jsonArray.mapNotNull { item ->
+            page.getValue(ITEMS).jsonArray.mapNotNull { item ->
                 val track =
-                    (item as? JsonObject)?.get("track") as? JsonObject ?: return@mapNotNull null
-                val id = track["id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                val title = track["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                    (item as? JsonObject)?.get(TRACK) as? JsonObject ?: return@mapNotNull null
+                val id = track[ID]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val title = track[NAME]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val artists =
-                    (track["artists"] as? JsonArray).orEmpty().mapNotNull {
-                        (it as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull
+                    (track[ARTISTS] as? JsonArray).orEmpty().mapNotNull {
+                        (it as? JsonObject)?.get(NAME)?.jsonPrimitive?.contentOrNull
                     }
-                val cover = coverUrl((track["album"] as? JsonObject)?.get("images"))
+                val cover = coverUrl((track[ALBUM] as? JsonObject)?.get(IMAGES))
                 SavedTrack(
                     id,
                     title,
                     artists,
-                    track.getValue("duration_ms").jsonPrimitive.long,
+                    track.getValue(DURATION_MS).jsonPrimitive.long,
                     cover,
-                    item["added_at"]?.jsonPrimitive?.contentOrNull,
+                    item[ADDED_AT]?.jsonPrimitive?.contentOrNull,
                 )
             }
+
         return SavedTracksPage(
             tracks,
-            page.getValue("total").jsonPrimitive.int,
+            page.getValue(TOTAL).jsonPrimitive.int,
             nextOffset(page, offset),
         )
+    }
+
+    internal companion object {
+        private const val LIMIT = "limit"
+        private const val OFFSET = "offset"
+        private const val ACCOUNT_ID = "account_id"
+        private const val ID = "id"
+        private const val ITEMS = "items"
+        private const val OWNER = "owner"
+        private const val NAME = "name"
+        private const val DISPLAY_NAME = "display_name"
+        private const val IMAGES = "images"
+        private const val PUBLIC = "public"
+        private const val URL = "url"
+        private const val TRACK = "track"
+        private const val ARTISTS = "artists"
+        private const val ALBUM = "album"
+        private const val DURATION_MS = "duration_ms"
+        private const val ADDED_AT = "added_at"
+        private const val TOTAL = "total"
+        private const val PROFILE = "me"
+        private const val OWN_PLAYLISTS = "me/playlists"
+        private const val LIKED_TRACKS = "me/tracks"
+        private const val SECURE_URL = "https://"
+        private const val PLAYLIST_PREFIX = "playlists/"
+        private const val IMAGES_SUFFIX = "/images"
+        private const val NEXT = "next"
+
+        fun nextOffset(page: JsonObject, offset: Int): Int? {
+            val url = page[NEXT]?.jsonPrimitive?.contentOrNull ?: return null
+
+            return requireNotNull(Url(url).parameters[OFFSET]?.toIntOrNull()?.takeIf { it > offset })
+        }
     }
 }
 
@@ -180,8 +224,3 @@ internal fun checkResponse(response: HttpResponse) {
         )
     }
 }
-
-internal fun nextOffset(page: JsonObject, offset: Int) =
-    page["next"]?.jsonPrimitive?.contentOrNull?.let { url ->
-        requireNotNull(Url(url).parameters["offset"]?.toIntOrNull()?.takeIf { it > offset })
-    }

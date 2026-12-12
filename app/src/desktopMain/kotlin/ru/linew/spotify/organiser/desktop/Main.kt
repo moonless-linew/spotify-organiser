@@ -18,21 +18,22 @@ fun main() = application {
     val storage = remember { DesktopStorage() }
     val graph = remember {
         AppGraph(
-            onboardingCompleted = storage.read("onboarded") == "true",
+            onboardingCompleted = storage.read(HistoryStorage.ONBOARDED) == HistoryStorage.COMPLETED,
             session = PlatformSession(
-                DESKTOP_REDIRECT,
+                DesktopLogin.DESKTOP_REDIRECT,
                 { withContext(Dispatchers.IO) { storage.readSession() } },
                 { withContext(Dispatchers.IO) { storage.writeSession(it) } },
             ),
-            readReviewSettings = { storage.read("settings") },
-            saveReviewSettings = { storage.write("settings", it) },
+            readReviewSettings = { storage.read(HistoryStorage.SETTINGS) },
+            saveReviewSettings = { storage.write(HistoryStorage.SETTINGS, it) },
             storage = HistoryStorage(
-                { storage.read("history/$it") },
-                { id, value -> storage.write("history/$id", value) }
+                { storage.read(HistoryStorage.HISTORY_PREFIX + it) },
+                { id, value -> storage.write(HistoryStorage.HISTORY_PREFIX + id, value) }
             ).reviewStorage(),
-            saveOnboardingCompletion = { storage.write("onboarded", "true") },
+            saveOnboardingCompletion = { storage.write(HistoryStorage.ONBOARDED, HistoryStorage.COMPLETED) },
         )
     }
+
     val login = remember { DesktopLogin(graph) }
     DisposableEffect(graph) {
         onDispose {
@@ -40,12 +41,17 @@ fun main() = application {
             graph.close()
         }
     }
+
     Window(
         ::exitApplication,
-        title = "Spotify Organiser",
+        title = DesktopWindow.TITLE,
         icon = appLogoPainter(),
         state = rememberWindowState(width = 1194.dp, height = 834.dp)
     ) {
         App(graph, login::open)
     }
+}
+
+private object DesktopWindow {
+    const val TITLE = "Spotify Organiser"
 }

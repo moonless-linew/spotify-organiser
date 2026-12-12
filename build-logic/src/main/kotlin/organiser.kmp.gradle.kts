@@ -3,8 +3,13 @@ plugins {
     id("com.android.kotlin.multiplatform.library")
 }
 
+val artifactName = project.path.removePrefix(":").replace(':', '-')
+base.archivesName.set(artifactName)
+
 kotlin {
-    jvm("desktop")
+    jvm("desktop") {
+        compilerOptions.moduleName.set(artifactName)
+    }
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs { browser() }
     iosArm64()

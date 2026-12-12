@@ -59,11 +59,11 @@ fun CoverImage(model: Any?, modifier: Modifier, noteSize: Dp = 24.dp, onLoaded: 
 
 @Composable
 private fun CoverShimmer() {
-    val phase = rememberInfiniteTransition(label = "Cover loading").animateFloat(
+    val phase = rememberInfiniteTransition(label = CoverAnimation.LOADING).animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing)),
-        label = "Cover highlight",
+        label = CoverAnimation.HIGHLIGHT,
     )
     val base = MaterialTheme.colorScheme.surfaceContainerHighest
     val band = listOf(base, MaterialTheme.colorScheme.secondaryContainer, base)
@@ -74,4 +74,9 @@ private fun CoverShimmer() {
             drawRect(Brush.linearGradient(band, Offset(x, 0f), Offset(x + width, size.height * .25f)))
         }
     }
+}
+
+private object CoverAnimation {
+    const val LOADING = "Cover loading"
+    const val HIGHLIGHT = "Cover highlight"
 }

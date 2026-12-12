@@ -24,46 +24,68 @@ import kotlinx.serialization.json.putJsonArray
 
 class SpotifyPlaybackApi(private val client: HttpClient) {
     suspend fun current(): ConnectTrack? {
-        val response = client.get("me/player") { header(HttpHeaders.CacheControl, "no-cache") }
+        val response = client.get(PLAYER) { header(HttpHeaders.CacheControl, NO_CACHE) }
         checkResponse(response)
         if (response.status == HttpStatusCode.NoContent) return null
+
         val state = Json.parseToJsonElement(response.bodyAsText()).jsonObject
-        val item = state["item"] as? JsonObject
-        val id = item?.get("id")?.jsonPrimitive?.contentOrNull
-        val playing = state["is_playing"]?.jsonPrimitive?.booleanOrNull
-        val original = item?.get("linked_from") as? JsonObject
-        val device = state["device"] as? JsonObject
-        return if (id != null && playing != null && item["type"]?.jsonPrimitive?.contentOrNull == "track") {
+        val item = state[ITEM] as? JsonObject
+        val id = item?.get(ID)?.jsonPrimitive?.contentOrNull
+        val playing = state[IS_PLAYING]?.jsonPrimitive?.booleanOrNull
+        val original = item?.get(LINKED_FROM) as? JsonObject
+        val device = state[DEVICE] as? JsonObject
+
+        return if (id != null && playing != null && item[TYPE]?.jsonPrimitive?.contentOrNull == TRACK) {
             ConnectTrack(
                 id,
                 playing,
-                device?.get("id")?.jsonPrimitive?.contentOrNull,
-                original?.get("id")?.jsonPrimitive?.contentOrNull
+                device?.get(ID)?.jsonPrimitive?.contentOrNull,
+                original?.get(ID)?.jsonPrimitive?.contentOrNull
             )
         } else {
             null
         }
     }
 
-    suspend fun pause(deviceId: String?) = control("pause", deviceId)
+    suspend fun pause(deviceId: String?) = control(PAUSE, deviceId)
 
-    suspend fun resume(deviceId: String?) = control("play", deviceId)
+    suspend fun resume(deviceId: String?) = control(PLAY, deviceId)
 
     private suspend fun control(command: String, deviceId: String?) {
-        checkResponse(client.put("me/player/$command") { deviceId?.let { parameter("device_id", it) } })
+        checkResponse(client.put(PLAYER + '/' + command) { deviceId?.let { parameter(DEVICE_ID, it) } })
     }
 
     suspend fun play(trackId: String, positionMs: Long) {
         require(trackId.isNotEmpty() && trackId.all(Char::isLetterOrDigit))
+
         val body = buildJsonObject {
-            putJsonArray("uris") { add("spotify:track:$trackId") }
-            put("position_ms", positionMs)
+            putJsonArray(URIS) { add(TRACK_PREFIX + trackId) }
+            put(POSITION_MS, positionMs)
         }
         checkResponse(
-            client.put("me/player/play") {
+            client.put(START_PLAYBACK) {
                 contentType(ContentType.Application.Json)
                 setBody(body.toString())
             }
         )
+    }
+
+    private companion object {
+        const val ITEM = "item"
+        const val ID = "id"
+        const val IS_PLAYING = "is_playing"
+        const val LINKED_FROM = "linked_from"
+        const val DEVICE = "device"
+        const val TYPE = "type"
+        const val TRACK = "track"
+        const val PAUSE = "pause"
+        const val PLAY = "play"
+        const val DEVICE_ID = "device_id"
+        const val URIS = "uris"
+        const val POSITION_MS = "position_ms"
+        const val PLAYER = "me/player"
+        const val START_PLAYBACK = "me/player/play"
+        const val NO_CACHE = "no-cache"
+        const val TRACK_PREFIX = "spotify:track:"
     }
 }

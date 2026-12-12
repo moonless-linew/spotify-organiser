@@ -10,12 +10,12 @@ import io.ktor.http.HttpHeaders
 import kotlinx.io.IOException
 
 @OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
-private val BrowserCacheControl = createClientPlugin("BrowserCacheControl") {
+private val BrowserCacheControl = createClientPlugin(BrowserHttp.PLUGIN) {
     onRequest { request, _ ->
-        if (request.headers[HttpHeaders.CacheControl] == "no-cache") {
+        if (request.headers[HttpHeaders.CacheControl] == BrowserHttp.NO_CACHE) {
             // Spotify allows Authorization in a CORS preflight, but rejects an explicit Cache-Control header.
             request.headers.remove(HttpHeaders.CacheControl)
-            request.fetchOptions { cache = "no-cache".toJsString() }
+            request.fetchOptions { cache = BrowserHttp.NO_CACHE.toJsString() }
         }
     }
 }
@@ -27,8 +27,14 @@ actual fun platformHttpClient() = HttpClient(Js) {
         handleResponseExceptionWithRequest { failure, _ ->
             // Ktor/Wasm reports a rejected fetch as an Error with a JsError cause.
             if (failure is Error && failure.cause is JsError) {
-                throw IOException("Browser network request failed", failure)
+                throw IOException(BrowserHttp.NETWORK_ERROR, failure)
             }
         }
     }
+}
+
+private object BrowserHttp {
+    const val PLUGIN = "BrowserCacheControl"
+    const val NO_CACHE = "no-cache"
+    const val NETWORK_ERROR = "Browser network request failed"
 }

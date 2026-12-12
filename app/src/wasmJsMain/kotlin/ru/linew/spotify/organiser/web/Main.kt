@@ -35,29 +35,38 @@ private external fun login(url: String, done: (String) -> Unit, closed: () -> Un
 
 private suspend fun restore(): String? = suspendCoroutine { continuation ->
     readSession(continuation::resume) {
-        continuation.resumeWithException(IllegalStateException("Session storage unavailable"))
+        continuation.resumeWithException(IllegalStateException(WebApp.READ_ERROR))
     }
 }
 
 private suspend fun save(value: String?): Unit = suspendCoroutine { continuation ->
     saveSession(value, { continuation.resume(Unit) }) {
-        continuation.resumeWithException(IllegalStateException("Could not save session"))
+        continuation.resumeWithException(IllegalStateException(WebApp.SAVE_ERROR))
     }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     val graph = AppGraph(
-        onboardingCompleted = read("onboarded") == "true",
+        onboardingCompleted = read(HistoryStorage.ONBOARDED) == HistoryStorage.COMPLETED,
         session = PlatformSession(redirectUri(), ::restore, ::save),
-        readReviewSettings = { read("settings") },
-        saveReviewSettings = { write("settings", it) },
-        storage = HistoryStorage({ read("history/$it") }, { id, value -> write("history/$id", value) })
-            .reviewStorage(LocalLikedTracks(::loadLibrary, ::storeLibrary)),
-        saveOnboardingCompletion = { write("onboarded", "true") },
+        readReviewSettings = { read(HistoryStorage.SETTINGS) },
+        saveReviewSettings = { write(HistoryStorage.SETTINGS, it) },
+        storage = HistoryStorage(
+            { read(HistoryStorage.HISTORY_PREFIX + it) },
+            { id, value -> write(HistoryStorage.HISTORY_PREFIX + id, value) },
+        ).reviewStorage(LocalLikedTracks(::loadLibrary, ::storeLibrary)),
+        saveOnboardingCompletion = { write(HistoryStorage.ONBOARDED, HistoryStorage.COMPLETED) },
     )
+
     ComposeViewport(document.body!!) {
         App(graph) { login(it, graph::finishSpotifyLogin, graph::spotifyBrowserClosed) }
-        LaunchedEffect(Unit) { document.getElementById("intro")?.remove() }
+        LaunchedEffect(Unit) { document.getElementById(WebApp.INTRO_ID)?.remove() }
     }
+}
+
+private object WebApp {
+    const val READ_ERROR = "Session storage unavailable"
+    const val SAVE_ERROR = "Could not save session"
+    const val INTRO_ID = "intro"
 }

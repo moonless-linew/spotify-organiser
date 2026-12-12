@@ -28,6 +28,10 @@ kotlin {
     }
 
     sourceSets {
+        getByName("iosSimulatorArm64Main").dependencies {
+            implementation(project(":testing:review-fixtures"))
+        }
+
         getByName("desktopMain").dependencies {
             val desktopRuntime = when (val arch = providers.gradleProperty("macosArch").orNull) {
                 "arm64" -> compose.desktop.macos_arm64
@@ -43,17 +47,18 @@ kotlin {
             implementation("com.microsoft:credential-secure-storage:1.0.3")
         }
         commonMain.dependencies {
-            implementation(project(":feature:onboarding"))
-            implementation(project(":feature:auth"))
-            implementation(project(":feature:review"))
-            implementation(project(":feature:playlists"))
-            implementation(project(":feature:gestures"))
-            implementation(project(":feature:assignment"))
-            implementation(project(":feature:completion"))
-            implementation(project(":feature:settings"))
+            implementation(project(":core:common"))
+            implementation(project(":feature:onboarding:impl"))
+            implementation(project(":feature:auth:impl"))
+            implementation(project(":feature:review-core:impl"))
+            implementation(project(":feature:review:impl"))
+            implementation(project(":feature:playlists:impl"))
+            implementation(project(":feature:gestures:impl"))
+            implementation(project(":feature:assignment:impl"))
+            implementation(project(":feature:completion:impl"))
+            implementation(project(":feature:settings:impl"))
             implementation(project(":core:network"))
             implementation(libs.multiplatform.navigation.compose)
-            implementation(libs.multiplatform.viewmodel.compose)
             implementation(libs.multiplatform.lifecycle.compose)
             implementation(compose.runtime)
             implementation(libs.koin.core)

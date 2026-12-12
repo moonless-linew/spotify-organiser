@@ -10,57 +10,77 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import ru.linew.spotify.organiser.common.runCatchingCancellable
 
 class SpotifyAccountsApi(private val client: HttpClient) {
     suspend fun exchange(clientId: String, redirectUri: String, code: String, verifier: String) =
         requestToken(
             Parameters.build {
-                append("grant_type", "authorization_code")
-                append("client_id", clientId)
-                append("redirect_uri", redirectUri)
-                append("code", code)
-                append("code_verifier", verifier)
+                append(GRANT_TYPE, AUTHORIZATION_CODE)
+                append(CLIENT_ID, clientId)
+                append(REDIRECT_URI, redirectUri)
+                append(CODE, code)
+                append(CODE_VERIFIER, verifier)
             }
         )
 
     suspend fun refresh(clientId: String, refreshToken: String) =
         requestToken(
             Parameters.build {
-                append("grant_type", "refresh_token")
-                append("client_id", clientId)
-                append("refresh_token", refreshToken)
+                append(GRANT_TYPE, REFRESH_TOKEN)
+                append(CLIENT_ID, clientId)
+                append(REFRESH_TOKEN, refreshToken)
             }
         )
 
     private suspend fun requestToken(form: Parameters): SpotifyAccessToken {
-        val response = client.submitForm("https://accounts.spotify.com/api/token", form)
+        val response = client.submitForm(TOKEN_URL, form)
         val text = response.bodyAsText()
         if (
             response.status == HttpStatusCode.BadRequest &&
-            runCatching {
-                Json.parseToJsonElement(text).jsonObject["error"]?.jsonPrimitive?.content
+            runCatchingCancellable {
+                Json.parseToJsonElement(text).jsonObject[ERROR]?.jsonPrimitive?.content
             }
-                .getOrNull() == "invalid_grant"
+                .getOrNull() == INVALID_GRANT
         ) {
             throw SpotifyGrantExpired()
         }
         check(response.status.isSuccess()) {
-            "Spotify token request failed (${response.status.value})"
+            TOKEN_REQUEST_FAILED + response.status.value + ')'
         }
         val body = Json.parseToJsonElement(text).jsonObject
-        val value = body.getValue("access_token").jsonPrimitive
-        val lifetime = body.getValue("expires_in").jsonPrimitive.long
-        val refresh = body["refresh_token"]?.jsonPrimitive
+        val value = body.getValue(ACCESS_TOKEN).jsonPrimitive
+        val lifetime = body.getValue(EXPIRES_IN).jsonPrimitive.long
+        val refresh = body[REFRESH_TOKEN]?.jsonPrimitive
         require(value.isString && value.content.isNotBlank() && lifetime > 0)
         require(refresh == null || (refresh.isString && refresh.content.isNotBlank()))
         require(
-            body.getValue("token_type").jsonPrimitive.content.equals("Bearer", ignoreCase = true)
+            body.getValue(TOKEN_TYPE).jsonPrimitive.content.equals(BEARER, ignoreCase = true)
         )
         return SpotifyAccessToken(
             value.content,
             lifetime,
             refresh?.content,
-            body["scope"]?.jsonPrimitive?.content,
+            body[SCOPE]?.jsonPrimitive?.content,
         )
+    }
+
+    private companion object {
+        const val GRANT_TYPE = "grant_type"
+        const val AUTHORIZATION_CODE = "authorization_code"
+        const val CLIENT_ID = "client_id"
+        const val REDIRECT_URI = "redirect_uri"
+        const val CODE = "code"
+        const val CODE_VERIFIER = "code_verifier"
+        const val REFRESH_TOKEN = "refresh_token"
+        const val ERROR = "error"
+        const val INVALID_GRANT = "invalid_grant"
+        const val ACCESS_TOKEN = "access_token"
+        const val EXPIRES_IN = "expires_in"
+        const val TOKEN_TYPE = "token_type"
+        const val SCOPE = "scope"
+        const val TOKEN_URL = "https://accounts.spotify.com/api/token"
+        const val BEARER = "Bearer"
+        const val TOKEN_REQUEST_FAILED = "Spotify token request failed ("
     }
 }

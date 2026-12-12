@@ -1,4 +1,7 @@
 package ru.linew.spotify.organiser.ui.icons
 
-/** Clockwise from up, for inline gesture hints in localized text. */
-fun gestureSymbol(clockwiseIndex: Int): String = "↑↗→↘↓↙←↖"[clockwiseIndex].toString()
+object GestureSymbols {
+    private const val DIRECTION_ARROWS = "↑↗→↘↓↙←↖"
+
+    fun symbol(clockwiseIndex: Int): String = DIRECTION_ARROWS[clockwiseIndex].toString()
+}

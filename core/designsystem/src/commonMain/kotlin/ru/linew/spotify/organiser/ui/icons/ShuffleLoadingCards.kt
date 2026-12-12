@@ -22,12 +22,12 @@ import kotlin.math.sin
 @Composable
 fun ShuffleLoadingCards() {
     val phase =
-        rememberInfiniteTransition(label = "Shuffle")
+        rememberInfiniteTransition(label = ShuffleAnimation.SHUFFLE)
             .animateFloat(
                 0f,
                 1f,
                 infiniteRepeatable(tween(1600, easing = LinearEasing)),
-                label = "Cards",
+                label = ShuffleAnimation.CARDS,
             )
     val palette = MaterialTheme.colorScheme
     Canvas(Modifier.size(112.dp, 96.dp)) {
@@ -58,4 +58,9 @@ fun ShuffleLoadingCards() {
             }
         }
     }
+}
+
+private object ShuffleAnimation {
+    const val SHUFFLE = "Shuffle"
+    const val CARDS = "Cards"
 }

@@ -8,23 +8,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import ru.linew.spotify.organiser.assignment.AssignmentScreen
+import ru.linew.spotify.organiser.assignment.AssignmentUiMapper
 import ru.linew.spotify.organiser.completion.CompletionScreen
-import ru.linew.spotify.organiser.feature.auth.AuthState
+import ru.linew.spotify.organiser.feature.auth.LoginState
 import ru.linew.spotify.organiser.feature.auth.SpotifyLoginScreen
 import ru.linew.spotify.organiser.feature.onboarding.OnboardingScreen
+import ru.linew.spotify.organiser.fixtures.ReviewFixtures
+import ru.linew.spotify.organiser.fixtures.ReviewFixtures.exampleTracks
 import ru.linew.spotify.organiser.gestures.GesturesScreen
+import ru.linew.spotify.organiser.gestures.GesturesUiMapper
 import ru.linew.spotify.organiser.navigation.ReviewHome
 import ru.linew.spotify.organiser.playlists.PlaylistsScreen
-import ru.linew.spotify.organiser.playlists.playlistsState
+import ru.linew.spotify.organiser.playlists.PlaylistsUiMapper
 import ru.linew.spotify.organiser.review.ReviewScreen
-import ru.linew.spotify.organiser.reviewcore.data.LocalReviewSettings
+import ru.linew.spotify.organiser.review.ReviewUiMapper
+import ru.linew.spotify.organiser.review.ReviewUiState
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.LocalPlaylist
 import ru.linew.spotify.organiser.reviewcore.domain.RemoveLike
-import ru.linew.spotify.organiser.reviewcore.domain.ReviewSettings
-import ru.linew.spotify.organiser.reviewcore.domain.exampleTracks
+import ru.linew.spotify.organiser.reviewcore.presentation.DefaultReviewStore
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewState
-import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
+import ru.linew.spotify.organiser.settings.SettingsScreen
+import ru.linew.spotify.organiser.settings.SettingsState
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.ResourceText
 import ru.linew.spotify.organiser.strings.login_failed
@@ -64,16 +69,16 @@ private fun ConfigureSwipes() = PreviewFrame { OnboardingScreen(initialPage = 4)
 
 @ScreenPreview
 @Composable
-private fun SpotifySignIn() = PreviewFrame { SpotifyLoginScreen(AuthState()) {} }
+private fun SpotifySignIn() = PreviewFrame { SpotifyLoginScreen(LoginState()) {} }
 
 @ScreenPreview
 @Composable
-private fun SpotifySigningIn() = PreviewFrame { SpotifyLoginScreen(AuthState(exchanging = true)) {} }
+private fun SpotifySigningIn() = PreviewFrame { SpotifyLoginScreen(LoginState(exchanging = true)) {} }
 
 @ScreenPreview
 @Composable
 private fun SpotifySignInError() = PreviewFrame {
-    SpotifyLoginScreen(AuthState(error = ResourceText(Res.string.login_failed))) {}
+    SpotifyLoginScreen(LoginState(error = ResourceText(Res.string.login_failed))) {}
 }
 
 @Composable
@@ -84,45 +89,43 @@ private fun ReviewFrame(content: @Composable () -> Unit) {
 @ScreenPreview
 @Composable
 private fun Deck() = ReviewFrame {
-    val store = remember { ReviewStore(LocalReviewSettings({ null }, {}), initialTracks = exampleTracks) }
+    val store = remember { DefaultReviewStore(ReviewFixtures.preferences(), initialTracks = exampleTracks) }
     ReviewHome(store)
 }
 
 @ScreenPreview
 @Composable
 private fun MultipleActions() = ReviewFrame {
-    ReviewScreen(
-        ReviewState(
-            tracks = exampleTracks,
-            selectedGestures = mapOf(LocalPlaylist("В дороге") to Direction.East, RemoveLike to Direction.South)
+    val review = ReviewState(
+        tracks = exampleTracks,
+        settings = ReviewFixtures.settings,
+        selectedGestures = mapOf(
+            LocalPlaylist(ReviewFixtures.DRIVING) to Direction.East,
+            RemoveLike to Direction.South,
         ),
-        {
-        }
-    ) {}
+    )
+    ReviewScreen(ReviewUiState(deck = ReviewUiMapper.deck(review)), {}) {}
 }
 
 @ScreenPreview
 @Composable
-private fun Gestures() = ReviewFrame { GesturesScreen(ReviewSettings.initial(), {}, {}) }
+private fun Gestures() = ReviewFrame {
+    GesturesScreen(GesturesUiMapper.from(ReviewFixtures.settings), {}, {})
+}
 
 @ScreenPreview
 @Composable
 private fun Assignment() = ReviewFrame {
-    AssignmentScreen(
-        Direction.East,
-        ru.linew.spotify.organiser.assignment.AssignmentState(
-            ReviewSettings.initial(),
-            false,
-            null
-        ),
-        {
-        }
-    ) {}
+    val state = AssignmentUiMapper.from(ReviewState(settings = ReviewFixtures.settings), Direction.East)
+    AssignmentScreen(state, {}) {}
 }
 
 @ScreenPreview
 @Composable
-private fun Playlists() = ReviewFrame { PlaylistsScreen(ReviewState().playlistsState(), null, {}, {}, {}, {}) }
+private fun Playlists() = ReviewFrame {
+    val state = PlaylistsUiMapper.from(ReviewState(settings = ReviewFixtures.settings))
+    PlaylistsScreen(state, {}, {}, {}, {})
+}
 
 @ScreenPreview
 @Composable
@@ -139,5 +142,5 @@ private fun LandscapePhoneDeck() = Deck()
 @ScreenPreview
 @Composable
 private fun Settings() = ReviewFrame {
-    ru.linew.spotify.organiser.settings.SettingsScreen(canReset = true, failed = false) {}
+    SettingsScreen(SettingsState(canReset = true)) {}
 }

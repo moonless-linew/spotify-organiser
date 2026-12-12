@@ -14,16 +14,16 @@ import io.ktor.http.URLProtocol
 fun HttpClient.spotifyWebClient(token: suspend (rejected: String?) -> String): HttpClient {
     val client = config {
         followRedirects = false
-        defaultRequest { url("https://api.spotify.com/v1/") }
+        defaultRequest { url(SpotifyEndpoint.BASE_URL) }
     }
     client.plugin(HttpSend).intercept { request ->
         val url = request.url.build()
         require(
             url.protocol == URLProtocol.HTTPS &&
-                url.host == "api.spotify.com" &&
+                url.host == SpotifyEndpoint.HOST &&
                 url.port == URLProtocol.HTTPS.defaultPort
         ) {
-            "Expected a Spotify Web API URL"
+            SpotifyEndpoint.INVALID_URL
         }
         val used = token(null)
         request.setBearer(used)
@@ -43,4 +43,10 @@ fun HttpClient.spotifyWebClient(token: suspend (rejected: String?) -> String): H
 private fun HttpRequestBuilder.setBearer(token: String) {
     headers.remove(HttpHeaders.Authorization)
     bearerAuth(token)
+}
+
+private object SpotifyEndpoint {
+    const val BASE_URL = "https://api.spotify.com/v1/"
+    const val HOST = "api.spotify.com"
+    const val INVALID_URL = "Expected a Spotify Web API URL"
 }

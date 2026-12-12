@@ -39,8 +39,17 @@ kotlin {
 
     sourceSets {
         getByName("desktopMain").dependencies {
-            val windowsPortable = providers.gradleProperty("windowsPortable").isPresent
-            implementation(if (windowsPortable) compose.desktop.windows_x64 else compose.desktop.currentOs)
+            val desktopRuntime = when (val arch = providers.gradleProperty("macosArch").orNull) {
+                "arm64" -> compose.desktop.macos_arm64
+                "x64" -> compose.desktop.macos_x64
+                null -> if (providers.gradleProperty("windowsPortable").isPresent) {
+                    compose.desktop.windows_x64
+                } else {
+                    compose.desktop.currentOs
+                }
+                else -> error("Unsupported macOS architecture: $arch")
+            }
+            implementation(desktopRuntime)
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
             implementation("com.microsoft:credential-secure-storage:1.0.3")
         }
@@ -80,6 +89,7 @@ compose.desktop {
             packageName = "Spotify Organiser"
             packageVersion = project.version.toString()
             macOS {
+                iconFile.set(project.file("src/desktopMain/packaging/organiser.icns"))
                 // Apple's bundle version requires a positive major component.
                 packageVersion = project.version.toString().takeUnless { it.startsWith("0.") } ?: "1.0.0"
             }
@@ -104,10 +114,11 @@ compose.desktop {
     }
 }
 
-tasks.register<Sync>("stageWindowsClasspath") {
-    description = "Collect the desktop application and its Windows x64 runtime dependencies"
+val macosArch = providers.gradleProperty("macosArch").orNull
+tasks.register<Sync>(if (macosArch == null) "stageWindowsClasspath" else "stageMacClasspath") {
+    description = "Collect the desktop application and the selected platform runtime"
     from(tasks.named("desktopJar"))
     from(configurations.named("desktopRuntimeClasspath"))
-    into(layout.buildDirectory.dir("windows-classpath"))
+    into(layout.buildDirectory.dir(macosArch?.let { "macos-$it-classpath" } ?: "windows-classpath"))
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }

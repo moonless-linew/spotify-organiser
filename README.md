@@ -21,7 +21,7 @@ This is a personal project I work on for fun and to learn **Kotlin Multiplatform
 
 ## Downloads
 
-All ready-to-run builds are in [GitHub Releases](https://github.com/moonless-linew/spotify-organiser/releases/latest). Grab the APK for Android, the Windows x64 installer, or the Linux amd64 package (`.deb` or `.tar.gz`).
+All ready-to-run builds are in [GitHub Releases](https://github.com/moonless-linew/spotify-organiser/releases/latest). Grab the APK for Android, the Windows x64 installer, a macOS ZIP (Apple Silicon or Intel), or the Linux amd64 package (`.deb` or `.tar.gz`). On macOS, unzip the download and drag **Spotify Organiser** to Applications.
 
 ## Run locally
 

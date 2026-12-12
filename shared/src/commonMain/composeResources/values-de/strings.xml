@@ -99,5 +99,4 @@
     <string name="playback_failed">Die Wiedergabe konnte nicht gestartet werden. Versuche es erneut.</string>
     <string name="open_track_failed">Der Spotify-Link konnte nicht geöffnet werden.</string>
     <string name="pause_connect">Auf dem aktiven Spotify-Connect-Gerät pausieren</string>
-    <string name="playback_unconfirmed">Spotify hat die Änderung nicht bestätigt. Prüfe das aktive Gerät und versuche es erneut.</string>
 </resources>

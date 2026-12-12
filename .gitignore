@@ -25,3 +25,6 @@ local.properties
 /kotlin-js-store/wasm/node_modules/
 yarn.lock
 /ci/node_modules/
+*.keystore
+*.jks
+*.p12

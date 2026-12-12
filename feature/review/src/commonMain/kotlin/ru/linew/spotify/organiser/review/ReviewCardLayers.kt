@@ -10,11 +10,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,22 +46,32 @@ import ru.linew.spotify.organiser.strings.no_gestures
 import ru.linew.spotify.organiser.strings.remove_selection
 import ru.linew.spotify.organiser.strings.review
 import ru.linew.spotify.organiser.strings.text
-import ru.linew.spotify.organiser.ui.icons.gestureSymbol
+import ru.linew.spotify.organiser.ui.icons.GestureArrow
 
 @Composable
-private fun Chip(text: String, error: Boolean = false) {
-    Text(
-        text,
+private fun Chip(text: String, error: Boolean = false, direction: Direction? = null) {
+    val ink = if (error) MaterialTheme.colorScheme.onError else Color(0xff192219)
+    Row(
         Modifier.background(
             if (error) MaterialTheme.colorScheme.error else Color(0xffb8f9ad),
             RoundedCornerShape(9.dp),
+        ).padding(horizontal = 9.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (direction != null) {
+            CompositionLocalProvider(LocalContentColor provides ink) {
+                GestureArrow(direction.ordinal * 45f, Modifier.size(16.dp))
+            }
+        }
+        Text(
+            text,
+            color = ink,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-            .padding(horizontal = 9.dp, vertical = 4.dp),
-        color = if (error) MaterialTheme.colorScheme.onError else Color(0xff192219),
-        style = MaterialTheme.typography.labelLarge,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
+    }
 }
 
 @Composable
@@ -92,7 +106,7 @@ private fun BoxScope.CardChips(
                 else -> shown.settings.label(action).text()
             }
         Box(Modifier.align(alignment).padding(8.dp)) {
-            Chip("${gestureSymbol(cue.ordinal)} $label")
+            Chip(label, direction = cue)
         }
     }
 }

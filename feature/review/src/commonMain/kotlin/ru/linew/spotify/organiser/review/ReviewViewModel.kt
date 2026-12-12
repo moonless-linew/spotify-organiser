@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import ru.linew.spotify.organiser.reviewcore.domain.PlaybackConfirmed
+import ru.linew.spotify.organiser.reviewcore.domain.PlaybackFailure
 import ru.linew.spotify.organiser.reviewcore.domain.Track
 import ru.linew.spotify.organiser.reviewcore.domain.TrackPlayer
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewIntent
@@ -41,11 +43,11 @@ class ReviewViewModel(private val store: ReviewStore, private val player: TrackP
         currentPlayback.value = currentPlayback.value.copy(pendingId = track.id, error = null)
         viewModelScope.launch {
             try {
-                val error = source.setPlaying(track, playing)
+                val result = source.setPlaying(track, playing)
                 val previous = currentPlayback.value
                 currentPlayback.value = previous.copy(
-                    playingId = if (error == null) track.id.takeIf { playing } else previous.playingId,
-                    error = error.takeIf { state.value.track?.id == track.id }
+                    playingId = if (result == PlaybackConfirmed) track.id.takeIf { playing } else previous.playingId,
+                    error = (result as? PlaybackFailure)?.message?.takeIf { state.value.track?.id == track.id }
                 )
             } finally {
                 playbackRevision++

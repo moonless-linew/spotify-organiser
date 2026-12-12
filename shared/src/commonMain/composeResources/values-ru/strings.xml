@@ -99,5 +99,4 @@
     <string name="playback_failed">Не удалось запустить трек в Spotify. Попробуй ещё раз.</string>
     <string name="open_track_failed">Не удалось открыть ссылку на трек в Spotify.</string>
     <string name="pause_connect">Поставить на паузу в Spotify Connect</string>
-    <string name="playback_unconfirmed">Spotify не подтвердил изменение. Проверь активный плеер и попробуй ещё раз.</string>
 </resources>

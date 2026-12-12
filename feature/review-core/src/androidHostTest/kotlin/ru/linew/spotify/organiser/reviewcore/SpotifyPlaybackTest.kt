@@ -13,12 +13,14 @@ import ru.linew.spotify.organiser.network.SpotifyPlaybackApi
 import ru.linew.spotify.organiser.network.spotifyWebClient
 import ru.linew.spotify.organiser.reviewcore.data.LocalLikedTracks
 import ru.linew.spotify.organiser.reviewcore.data.SpotifyTrackPlayer
+import ru.linew.spotify.organiser.reviewcore.domain.PlaybackConfirmed
+import ru.linew.spotify.organiser.reviewcore.domain.PlaybackFailure
+import ru.linew.spotify.organiser.reviewcore.domain.PlaybackUnconfirmed
 import ru.linew.spotify.organiser.reviewcore.domain.Track
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.ResourceText
 import ru.linew.spotify.organiser.strings.playback_consent
 import ru.linew.spotify.organiser.strings.playback_device
-import ru.linew.spotify.organiser.strings.playback_unconfirmed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -54,13 +56,13 @@ class SpotifyPlaybackTest {
         try {
             var consent = false
             val player = SpotifyTrackPlayer(SpotifyPlaybackApi(client)) { consent }
-            assertEquals(ResourceText(Res.string.playback_consent), player.setPlaying(track, true))
+            assertEquals(PlaybackFailure(ResourceText(Res.string.playback_consent)), player.setPlaying(track, true))
             assertEquals(0, calls)
             consent = true
-            assertNull(player.setPlaying(track, true))
+            assertEquals(PlaybackConfirmed, player.setPlaying(track, true))
             assertEquals(2, readsAfterStart)
             response = HttpStatusCode.NotFound
-            assertEquals(ResourceText(Res.string.playback_device), player.setPlaying(track, true))
+            assertEquals(PlaybackFailure(ResourceText(Res.string.playback_device)), player.setPlaying(track, true))
             assertEquals(2, calls)
         } finally {
             client.close()
@@ -94,12 +96,12 @@ class SpotifyPlaybackTest {
             val player = SpotifyTrackPlayer(SpotifyPlaybackApi(client)) { true }
             val track = Track("Song", "Artist", "3:00", "one")
             assertEquals("one", player.status().playingId)
-            assertNull(player.setPlaying(track, false))
+            assertEquals(PlaybackConfirmed, player.setPlaying(track, false))
             assertNull(player.status().playingId)
-            assertNull(player.setPlaying(track, true))
+            assertEquals(PlaybackConfirmed, player.setPlaying(track, true))
             id = "other"
             playing = true
-            assertEquals(ResourceText(Res.string.playback_unconfirmed), player.setPlaying(track, false))
+            assertEquals(PlaybackUnconfirmed, player.setPlaying(track, false))
             assertEquals(listOf("/v1/me/player/pause", "/v1/me/player/play"), commands)
         } finally {
             client.close()
@@ -130,7 +132,7 @@ class SpotifyPlaybackTest {
         try {
             val player = SpotifyTrackPlayer(SpotifyPlaybackApi(client)) { true }
             assertEquals("original", player.status().originalId)
-            assertNull(player.setPlaying(Track("Song", "Artist", "3:00", "original"), false))
+            assertEquals(PlaybackConfirmed, player.setPlaying(Track("Song", "Artist", "3:00", "original"), false))
             assertEquals(2, reads)
         } finally {
             client.close()

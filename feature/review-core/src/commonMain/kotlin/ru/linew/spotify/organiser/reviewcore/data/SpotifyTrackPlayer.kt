@@ -5,17 +5,19 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import ru.linew.spotify.organiser.network.LibraryRequestFailed
 import ru.linew.spotify.organiser.network.SpotifyPlaybackApi
+import ru.linew.spotify.organiser.reviewcore.domain.PlaybackConfirmed
+import ru.linew.spotify.organiser.reviewcore.domain.PlaybackFailure
+import ru.linew.spotify.organiser.reviewcore.domain.PlaybackResult
 import ru.linew.spotify.organiser.reviewcore.domain.PlaybackStatus
+import ru.linew.spotify.organiser.reviewcore.domain.PlaybackUnconfirmed
 import ru.linew.spotify.organiser.reviewcore.domain.Track
 import ru.linew.spotify.organiser.reviewcore.domain.TrackPlayer
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.ResourceText
-import ru.linew.spotify.organiser.strings.UiText
 import ru.linew.spotify.organiser.strings.playback_consent
 import ru.linew.spotify.organiser.strings.playback_device
 import ru.linew.spotify.organiser.strings.playback_failed
 import ru.linew.spotify.organiser.strings.playback_restricted
-import ru.linew.spotify.organiser.strings.playback_unconfirmed
 import ru.linew.spotify.organiser.strings.rate_limit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -43,23 +45,22 @@ class SpotifyTrackPlayer(
         }
     }
 
-    override suspend fun setPlaying(track: Track, playing: Boolean): UiText? {
-        if (!permitsPlayback()) return ResourceText(Res.string.playback_consent)
+    override suspend fun setPlaying(track: Track, playing: Boolean): PlaybackResult {
+        if (!permitsPlayback()) return PlaybackFailure(ResourceText(Res.string.playback_consent))
         return try {
-            if (updatePlayback(track, playing)) null else ResourceText(Res.string.playback_unconfirmed)
+            if (updatePlayback(track, playing)) PlaybackConfirmed else PlaybackUnconfirmed
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: LibraryRequestFailed) {
-            ResourceText(
-                when (failure.status) {
-                    HttpStatusCode.Forbidden.value -> Res.string.playback_restricted
-                    HttpStatusCode.NotFound.value -> Res.string.playback_device
-                    HttpStatusCode.TooManyRequests.value -> Res.string.rate_limit
-                    else -> Res.string.playback_failed
-                }
-            )
+            val message = when (failure.status) {
+                HttpStatusCode.Forbidden.value -> Res.string.playback_restricted
+                HttpStatusCode.NotFound.value -> Res.string.playback_device
+                HttpStatusCode.TooManyRequests.value -> Res.string.rate_limit
+                else -> Res.string.playback_failed
+            }
+            PlaybackFailure(ResourceText(message))
         } catch (_: Exception) {
-            ResourceText(Res.string.playback_failed)
+            PlaybackFailure(ResourceText(Res.string.playback_failed))
         }
     }
 

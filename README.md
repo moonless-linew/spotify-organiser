@@ -23,6 +23,8 @@ This is a personal project I work on for fun and to learn **Kotlin Multiplatform
 
 All ready-to-run builds are in [GitHub Releases](https://github.com/moonless-linew/spotify-organiser/releases/latest). Grab the APK for Android, the Windows x64 installer, a macOS ZIP (Apple Silicon or Intel), or the Linux amd64 package (`.deb` or `.tar.gz`). On macOS, unzip the download and drag **Spotify Organiser** to Applications.
 
+If you installed an older `-debug.apk`, Android requires a one-time uninstall before installing the first `-release.apk`. This clears local swipe history. Later release APKs signed with the same key can update in place.
+
 ## Run locally
 
 Use JDK 21. Add `spotifyClientId` from your Spotify Developer Dashboard to the root `local.properties`. [Configuration example](local.properties.example)

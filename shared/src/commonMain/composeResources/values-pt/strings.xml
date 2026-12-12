@@ -99,5 +99,4 @@
     <string name="playback_failed">Não foi possível iniciar a reprodução. Tente novamente.</string>
     <string name="open_track_failed">Não foi possível abrir o link do Spotify.</string>
     <string name="pause_connect">Pausar no dispositivo Spotify Connect ativo</string>
-    <string name="playback_unconfirmed">O Spotify não confirmou a alteração. Verifique o dispositivo ativo e tente novamente.</string>
 </resources>

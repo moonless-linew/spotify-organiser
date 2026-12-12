@@ -50,6 +50,7 @@ import ru.linew.spotify.organiser.reviewcore.domain.Direction
 import ru.linew.spotify.organiser.reviewcore.domain.LibraryLoadException
 import ru.linew.spotify.organiser.reviewcore.domain.LikedTracksRepository
 import ru.linew.spotify.organiser.reviewcore.domain.LocalPlaylist
+import ru.linew.spotify.organiser.reviewcore.domain.PlaybackConfirmed
 import ru.linew.spotify.organiser.reviewcore.domain.PlaybackStatus
 import ru.linew.spotify.organiser.reviewcore.domain.RemoveLike
 import ru.linew.spotify.organiser.reviewcore.domain.ReviewedCard
@@ -316,7 +317,7 @@ class ReviewNavigationTest {
             down(center)
             moveBy(Offset(-70.dp.toPx(), -70.dp.toPx()))
         }
-        val chip = compose.onNodeWithText("↖ Утро")
+        val chip = compose.onNodeWithText("Утро")
         chip.assertIsDisplayed()
         compose.mainClock.advanceTimeBy(160)
         val chipCenter = chip.getUnclippedBoundsInRoot().let { (it.left + it.right) / 2 }
@@ -517,11 +518,11 @@ class ReviewNavigationTest {
                     live,
                     object : TrackPlayer {
                         override suspend fun status() = PlaybackStatus(playingId)
-                        override suspend fun setPlaying(track: Track, playing: Boolean): LiteralText? {
+                        override suspend fun setPlaying(track: Track, playing: Boolean): PlaybackConfirmed {
                             commands.add(playing)
                             release.await()
                             playingId = track.id.takeIf { playing }
-                            return null
+                            return PlaybackConfirmed
                         }
                     }
                 )

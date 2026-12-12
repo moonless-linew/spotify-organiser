@@ -47,6 +47,8 @@
     <string name="complete">Tri terminé</string>
     <string name="undo_last">Reprendre le dernier titre</string>
     <string name="restart">Recommencer</string>
+    <string name="story_intro">Tout est mélangé ?</string>
+    <string name="story_intro_body">Trie vite tes titres likés dans des playlists selon ton humeur. Un geste par titre suffit.</string>
     <string name="story_library">Redécouvre tes titres likés</string>
     <string name="story_library_body">Parcours tes titres likés sur Spotify, une carte à la fois.</string>
     <string name="story_swipe">Un balayage suffit</string>

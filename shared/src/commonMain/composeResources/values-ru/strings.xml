@@ -47,6 +47,8 @@
     <string name="complete">Разбор завершён</string>
     <string name="undo_last">Вернуть последний трек</string>
     <string name="restart">Начать заново</string>
+    <string name="story_intro">Всё вперемешку?</string>
+    <string name="story_intro_body">Здесь можно быстро разложить любимые треки по плейлистам под разное настроение. На каждый трек хватит одного свайпа.</string>
     <string name="story_library">Разбери любимые треки</string>
     <string name="story_library_body">Вспомни, что ты лайкал в Spotify. У каждого трека будет своя карточка.</string>
     <string name="story_swipe">Всё решает твой свайп</string>

@@ -47,6 +47,8 @@
     <string name="complete">Revisión completada</string>
     <string name="undo_last">Recuperar la última canción</string>
     <string name="restart">Volver a empezar</string>
+    <string name="story_intro">¿Todo mezclado?</string>
+    <string name="story_intro_body">Organiza tus canciones favoritas en playlists para cada estado de ánimo. Basta con deslizar una vez por canción.</string>
     <string name="story_library">Redescubre tus canciones favoritas</string>
     <string name="story_library_body">Repasa las canciones que te gustan en Spotify, tarjeta a tarjeta.</string>
     <string name="story_swipe">Tú decides al deslizar</string>

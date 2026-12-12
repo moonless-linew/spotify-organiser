@@ -47,6 +47,8 @@
     <string name="complete">Durchsicht abgeschlossen</string>
     <string name="undo_last">Letzten Song zurückholen</string>
     <string name="restart">Neu beginnen</string>
+    <string name="story_intro">Alles durcheinander?</string>
+    <string name="story_intro_body">Sortiere deine Lieblingssongs im Handumdrehen in Playlists für jede Stimmung. Ein Wisch pro Song genügt.</string>
     <string name="story_library">Entdecke deine Lieblingssongs neu</string>
     <string name="story_library_body">Sieh dir deine Lieblingssongs auf Spotify Karte für Karte an.</string>
     <string name="story_swipe">Dein Wischen entscheidet</string>

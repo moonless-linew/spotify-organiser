@@ -47,6 +47,8 @@
     <string name="complete">Review complete</string>
     <string name="undo_last">Bring back the last song</string>
     <string name="restart">Start again</string>
+    <string name="story_intro">All mixed together?</string>
+    <string name="story_intro_body">Quickly sort your Liked Songs into playlists for different moods. One swipe per song is all it takes.</string>
     <string name="story_library">Rediscover your liked songs</string>
     <string name="story_library_body">Go through the songs you liked on Spotify, one card at a time.</string>
     <string name="story_swipe">Your swipe decides</string>

@@ -68,6 +68,8 @@ import ru.linew.spotify.organiser.strings.back
 import ru.linew.spotify.organiser.strings.next
 import ru.linew.spotify.organiser.strings.story_gestures
 import ru.linew.spotify.organiser.strings.story_gestures_body
+import ru.linew.spotify.organiser.strings.story_intro
+import ru.linew.spotify.organiser.strings.story_intro_body
 import ru.linew.spotify.organiser.strings.story_library
 import ru.linew.spotify.organiser.strings.story_library_body
 import ru.linew.spotify.organiser.strings.story_sort
@@ -91,6 +93,12 @@ private data class Story(
 @Suppress("MagicNumber") // Each story owns its accent color.
 private val stories =
     listOf(
+        Story(
+            Res.string.story_intro,
+            Res.string.story_intro_body,
+            Color(0xFF91E4D4),
+            StorySymbol.Shuffle,
+        ),
         Story(
             Res.string.story_library,
             Res.string.story_library_body,

@@ -47,6 +47,8 @@
     <string name="complete">Revisão concluída</string>
     <string name="undo_last">Voltar à última música</string>
     <string name="restart">Recomeçar</string>
+    <string name="story_intro">Tudo misturado?</string>
+    <string name="story_intro_body">Organize suas músicas curtidas em playlists para cada momento. Basta deslizar uma vez por música.</string>
     <string name="story_library">Redescubra suas músicas curtidas</string>
     <string name="story_library_body">Reveja as músicas que você curtiu no Spotify, um cartão por vez.</string>
     <string name="story_swipe">Você decide com um deslize</string>

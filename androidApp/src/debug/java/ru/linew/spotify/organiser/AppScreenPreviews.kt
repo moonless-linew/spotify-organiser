@@ -44,19 +44,23 @@ private fun PreviewFrame(content: @Composable () -> Unit) {
 
 @ScreenPreview
 @Composable
-private fun ReviewLikedTracks() = PreviewFrame { OnboardingScreen(initialPage = 0) {} }
+private fun IntroducePlaylists() = PreviewFrame { OnboardingScreen(initialPage = 0) {} }
 
 @ScreenPreview
 @Composable
-private fun KeepOrRemove() = PreviewFrame { OnboardingScreen(initialPage = 1) {} }
+private fun ReviewLikedTracks() = PreviewFrame { OnboardingScreen(initialPage = 1) {} }
 
 @ScreenPreview
 @Composable
-private fun SortIntoPlaylists() = PreviewFrame { OnboardingScreen(initialPage = 2) {} }
+private fun KeepOrRemove() = PreviewFrame { OnboardingScreen(initialPage = 2) {} }
 
 @ScreenPreview
 @Composable
-private fun ConfigureSwipes() = PreviewFrame { OnboardingScreen(initialPage = 3) {} }
+private fun SortIntoPlaylists() = PreviewFrame { OnboardingScreen(initialPage = 3) {} }
+
+@ScreenPreview
+@Composable
+private fun ConfigureSwipes() = PreviewFrame { OnboardingScreen(initialPage = 4) {} }
 
 @ScreenPreview
 @Composable

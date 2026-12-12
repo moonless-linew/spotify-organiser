@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 import ru.linew.spotify.organiser.di.AppGraph
 import ru.linew.spotify.organiser.di.HistoryStorage
 import ru.linew.spotify.organiser.di.PlatformSession
-import ru.linew.spotify.organiser.ui.App
+import ru.linew.spotify.organiser.navigation.App
 import ru.linew.spotify.organiser.ui.icons.appLogoPainter
 
 fun main() = application {

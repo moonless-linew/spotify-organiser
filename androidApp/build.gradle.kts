@@ -58,7 +58,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.multiplatform.material3)
-    debugImplementation(project(":shared:ui"))
+    debugImplementation(project(":core:designsystem"))
     debugImplementation(project(":feature:onboarding"))
     debugImplementation(project(":feature:auth"))
     debugImplementation(project(":feature:review"))

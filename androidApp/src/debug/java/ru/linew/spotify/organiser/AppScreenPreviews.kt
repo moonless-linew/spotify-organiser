@@ -13,6 +13,7 @@ import ru.linew.spotify.organiser.feature.auth.AuthState
 import ru.linew.spotify.organiser.feature.auth.SpotifyLoginScreen
 import ru.linew.spotify.organiser.feature.onboarding.OnboardingScreen
 import ru.linew.spotify.organiser.gestures.GesturesScreen
+import ru.linew.spotify.organiser.navigation.ReviewHome
 import ru.linew.spotify.organiser.playlists.PlaylistsScreen
 import ru.linew.spotify.organiser.playlists.playlistsState
 import ru.linew.spotify.organiser.review.ReviewScreen
@@ -27,7 +28,6 @@ import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore
 import ru.linew.spotify.organiser.strings.Res
 import ru.linew.spotify.organiser.strings.ResourceText
 import ru.linew.spotify.organiser.strings.login_failed
-import ru.linew.spotify.organiser.ui.ReviewHome
 import ru.linew.spotify.organiser.ui.theme.ReviewTheme
 import ru.linew.spotify.organiser.ui.theme.SpotifyOrganiserTheme
 

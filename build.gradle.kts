@@ -36,7 +36,12 @@ for ((taskName, format) in listOf("detekt" to false, "detektFormat" to true)) {
             rootProject.subprojects.map { it.projectDir.resolve("src") }.filter { it.isDirectory }
         val scripts =
             rootProject.allprojects.map { it.buildFile }.filter { it.exists() } +
-                file("settings.gradle.kts")
+                listOf(
+                    file("settings.gradle.kts"),
+                    file("build-logic/settings.gradle.kts"),
+                    file("build-logic/build.gradle.kts"),
+                    file("build-logic/src"),
+                )
         args(
             "--input",
             (modules + scripts).distinct().joinToString(","),

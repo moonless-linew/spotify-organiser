@@ -8,6 +8,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import platform.UIKit.UIViewController
 import ru.linew.spotify.organiser.feature.auth.AuthState
 import ru.linew.spotify.organiser.feature.auth.SpotifyLoginScreen
+import ru.linew.spotify.organiser.navigation.ReviewHome
 import ru.linew.spotify.organiser.reviewcore.data.LocalReviewSettings
 import ru.linew.spotify.organiser.reviewcore.domain.exampleTracks
 import ru.linew.spotify.organiser.reviewcore.presentation.ReviewStore

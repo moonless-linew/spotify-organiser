@@ -8,7 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.browser.customtabs.CustomTabsIntent
-import ru.linew.spotify.organiser.ui.App
+import ru.linew.spotify.organiser.navigation.App
 
 class MainActivity : ComponentActivity() {
     private val graph get() = (application as SpotifyOrganiserApplication).graph

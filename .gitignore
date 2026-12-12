@@ -9,11 +9,8 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
-/shared/build/
-/network/build/
-/feature/*/build/
 xcuserdata/
-/.kotlin/
+.kotlin/
 /captures
 .externalNativeBuild
 .cxx

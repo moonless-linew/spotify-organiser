@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             content {
@@ -39,7 +40,8 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "SpotifyOrganiser"
-include(":androidApp", ":app", ":shared", ":shared:ui", ":network")
+include(":androidApp", ":app")
+include(":core:network", ":core:resources", ":core:designsystem")
 include(":feature:onboarding", ":feature:auth")
 include(":feature:review-core", ":feature:review", ":feature:completion")
 include(":feature:settings")

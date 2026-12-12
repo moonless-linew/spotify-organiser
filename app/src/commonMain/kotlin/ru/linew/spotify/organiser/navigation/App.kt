@@ -1,4 +1,4 @@
-package ru.linew.spotify.organiser.ui
+package ru.linew.spotify.organiser.navigation
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface

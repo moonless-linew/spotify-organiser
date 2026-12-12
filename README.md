@@ -1,4 +1,4 @@
-<img src="shared/ui/src/commonMain/composeResources/files/icons/stack-vinyl.svg" width="112" height="112" alt="Spotify Organiser logo">
+<img src="core/designsystem/src/commonMain/composeResources/files/icons/stack-vinyl.svg" width="112" height="112" alt="Spotify Organiser logo">
 
 # Spotify Organiser
 
@@ -15,6 +15,8 @@ This is a personal project I work on for fun and to learn **Kotlin Multiplatform
     <td><img src="docs/media/spotify-connect.gif" width="260" alt="Tap the cover to play the track from a quarter of the way in on your active Spotify Connect device, then tap again to pause."></td>
   </tr>
 </table>
+
+[Project structure and swipe flow](docs/architecture.md)
 
 ## Downloads
 

@@ -44,6 +44,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import ru.linew.spotify.organiser.navigation.ReviewHome
+import ru.linew.spotify.organiser.navigation.SignedInReview
 import ru.linew.spotify.organiser.review.ReviewScreen
 import ru.linew.spotify.organiser.reviewcore.data.LocalReviewSettings
 import ru.linew.spotify.organiser.reviewcore.domain.Direction
@@ -97,8 +99,6 @@ import ru.linew.spotify.organiser.strings.settings
 import ru.linew.spotify.organiser.strings.sign_out
 import ru.linew.spotify.organiser.strings.undo
 import ru.linew.spotify.organiser.strings.undo_last
-import ru.linew.spotify.organiser.ui.ReviewHome
-import ru.linew.spotify.organiser.ui.SignedInReview
 import kotlin.math.roundToInt
 
 class ReviewNavigationTest {

@@ -1,14 +1,10 @@
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 
 plugins {
-    alias(libs.plugins.compose.multiplatform)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.multiplatform)
-    alias(libs.plugins.android.kmp.library)
+    id("organiser.compose")
 }
 
 kotlin {
-    jvm("desktop")
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {
         browser {
@@ -22,13 +18,7 @@ kotlin {
         binaries.executable()
     }
 
-    android {
-        namespace = "ru.linew.spotify.organiser.app"
-        compileSdk {
-            version = release(37) { minorApiLevel = 1 }
-        }
-        minSdk = 30
-    }
+    android { namespace = "ru.linew.spotify.organiser.app" }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
@@ -61,16 +51,13 @@ kotlin {
             implementation(project(":feature:assignment"))
             implementation(project(":feature:completion"))
             implementation(project(":feature:settings"))
-            implementation(project(":network"))
+            implementation(project(":core:network"))
             implementation(libs.multiplatform.navigation.compose)
             implementation(libs.multiplatform.viewmodel.compose)
             implementation(libs.multiplatform.lifecycle.compose)
             implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.ui)
-            implementation(libs.multiplatform.material3)
             implementation(libs.koin.core)
-            implementation(project(":shared:ui"))
+            implementation(project(":core:designsystem"))
         }
     }
 }

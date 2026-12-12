@@ -1,4 +1,4 @@
-package ru.linew.spotify.organiser.ui
+package ru.linew.spotify.organiser.navigation
 
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.HoverInteraction

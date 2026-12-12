@@ -1,31 +1,15 @@
 plugins {
-    alias(libs.plugins.kotlin.multiplatform)
-    alias(libs.plugins.android.kmp.library)
-    alias(libs.plugins.compose.multiplatform)
-    alias(libs.plugins.kotlin.compose)
+    id("organiser.compose")
 }
 
 kotlin {
-    jvm("desktop")
-    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
-    wasmJs { browser() }
-
-    android {
-        namespace = "ru.linew.spotify.organiser.feature.onboarding"
-        compileSdk { version = release(37) { minorApiLevel = 1 } }
-        minSdk = 30
-    }
-    iosArm64()
-    iosSimulatorArm64()
+    android { namespace = "ru.linew.spotify.organiser.feature.onboarding" }
 
     sourceSets.commonMain.dependencies {
-        api(project(":shared"))
+        api(project(":core:resources"))
         implementation(compose.runtime)
         api(libs.multiplatform.viewmodel)
-        implementation(project(":shared:ui"))
-        implementation(compose.foundation)
-        implementation(compose.ui)
-        implementation(libs.multiplatform.material3)
+        implementation(project(":core:designsystem"))
         api(libs.coroutines.core)
     }
 }

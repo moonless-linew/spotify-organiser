@@ -9,8 +9,8 @@ import kotlinx.browser.document
 import ru.linew.spotify.organiser.di.AppGraph
 import ru.linew.spotify.organiser.di.HistoryStorage
 import ru.linew.spotify.organiser.di.PlatformSession
+import ru.linew.spotify.organiser.navigation.App
 import ru.linew.spotify.organiser.reviewcore.data.LocalLikedTracks
-import ru.linew.spotify.organiser.ui.App
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
